@@ -238,7 +238,7 @@ const PreviewPanel: React.FC = () => {
       reportRenderError(err);
       setLoading(false);
     }
-  }, [markdown, page, font, extensions, cover, headerFooter, preview, ensureFrameReady, reportRenderError]);
+  }, [markdown, page, font, extensions, cover, headerFooter, preview, locale, ensureFrameReady, reportRenderError]);
 
   // 每次渲染后同步最新 doFullRender 到 ref（官方 latest-ref 模式，避免渲染期间写 ref）
   useEffect(() => {
