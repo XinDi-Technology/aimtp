@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.18 - 2026-12-19
+
+### 修复
+
+- TOC 跳转失效的根因与 nav 放行修复
+- 两处 generateHtml 补传 locale 及其与目录渲染的关系
+- 三处 lint 类型问题（isImageBlock 类型谓词、fonts.ready 回调、tex2svg 局部常量）
+
+## v0.3.17 - 2026-12-19
+
+### 优化
+
+- 升级依赖项
+
 ## v0.3.16 - 2026-11-2
 
 ### 新增

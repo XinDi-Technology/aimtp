@@ -725,7 +725,7 @@ export class PagedJsAdapter implements LayoutEngine {
    * 这种场景本来也不需要该兜底：同一个 <tr> 里的单元格不属于「连续相邻的原子块」。
    */
   private separateAdjacentImageBlocks(doc: Document): void {
-    const isImageBlock = (el: Element | null): boolean => this.isStandaloneImageBlock(el);
+    const isImageBlock = (el: Element | null): el is Element => this.isStandaloneImageBlock(el);
 
     // 先收集再插入：插入会改变 DOM 结构，边遍历边改容易漏
     const imageBlocks: Element[] = [];
@@ -1165,7 +1165,7 @@ export class PagedJsAdapter implements LayoutEngine {
   private waitForFonts(doc: Document): Promise<void> {
     return new Promise((resolve) => {
       try {
-        doc.fonts?.ready.then(resolve);
+        doc.fonts?.ready.then(() => resolve());
       } catch {
         // ignore
       }

@@ -196,7 +196,7 @@ const PreviewPanel: React.FC = () => {
 
     try {
       const html = await generateHtml({
-        markdown, page, font, extensions, cover, headerFooter, preview,
+        markdown, page, font, extensions, cover, headerFooter, preview, locale,
       });
 
       if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
@@ -370,7 +370,7 @@ const PreviewPanel: React.FC = () => {
     setLoading(true);
     try {
       const html = await generateHtml({
-        markdown, page, font, extensions, cover, headerFooter, preview,
+        markdown, page, font, extensions, cover, headerFooter, preview, locale,
       });
 
       if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }

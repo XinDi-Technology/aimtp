@@ -295,18 +295,19 @@ const renderMath = async (math: string, display: boolean): Promise<string> => {
   logger.log('[MathJax] renderMath called, display:', display, 'math length:', math.length);
 
   // 方法 1: tex2svg 同步 + handleRetriesFor（字体预加载后最可靠）
-  if (typeof mj.tex2svg === 'function') {
+  const tex2svg = mj.tex2svg;
+  if (typeof tex2svg === 'function') {
     try {
       logger.log('[MathJax] Trying tex2svg (sync) with handleRetriesFor...');
       let node: unknown;
       if (typeof mj.handleRetriesFor === 'function') {
         node = await withTimeout(
-          mj.handleRetriesFor(() => mj.tex2svg(math, { display })),
+          mj.handleRetriesFor(() => tex2svg(math, { display })),
           MATHJAX_RENDER_TIMEOUT,
           'tex2svg+handleRetriesFor',
         );
       } else {
-        node = mj.tex2svg(math, { display });
+        node = tex2svg(math, { display });
       }
       const html = serializeNode(node, mj);
       if (html) {
