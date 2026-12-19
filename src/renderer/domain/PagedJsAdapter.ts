@@ -329,20 +329,19 @@ export class PagedJsAdapter implements LayoutEngine {
       }
     }
 
-    // [PAGEDJS_WORKAROUND] 5.8. Restore id on SVG elements after Paged.js processing.
+    // [PAGEDJS_WORKAROUND] 5.8. Restore id on elements after Paged.js processing.
     // Paged.js's clone function (S) removes id attributes and stores them as data-id
-    // to avoid duplicate IDs when splitting content across pages. This breaks:
-    // 1) Mermaid CSS #id selectors (e.g. #mermaid-xxx .messageLine1 { stroke: #999 })
-    //    used to override stroke="none" on line elements.
+    // to avoid duplicate IDs when splitting content across pages. This strips the id
+    // from headings and other anchored elements too, which breaks:
+    // 1) Mermaid CSS #id selectors (e.g. #mermaid-xxx .messageLine1 { stroke: #999 }).
     // 2) SVG URL references: marker-start="url(#xxx)", fill="url(#gradient)", etc.
-    //    When <marker id="xxx"> becomes <marker data-id="xxx">, the url(#xxx)
-    //    reference can't resolve → direction indicators (dots/arrows) disappear.
-    // SVG diagrams are atomic (break-inside:avoid), so restoring all ids within
-    // each SVG is safe. For split elements, only restore on the first occurrence.
+    // 3) Anchor targets: TOC / footnote / cross-reference links (href="#id") can't
+    //    resolve when the target's id has been stripped → 链接无法跳转.
+    // Restore id from data-id for ALL such elements, keeping only the first occurrence
+    // of each id (page-split duplicates are left as data-id) to avoid invalid dupes.
+    // NOTE: 必须在本步骤之后的 fillTocPageNumbers 之前完成，否则页码回填读不到 h.id。
     const seenDataIds = new Set<string>();
-    // Select ALL elements with data-id inside any <svg>, not just <svg> itself.
-    // This covers <marker>, <linearGradient>, <clipPath>, <pattern>, etc. in <defs>.
-    for (const el of doc.querySelectorAll('svg [data-id], svg[data-id]')) {
+    for (const el of doc.querySelectorAll('[data-id]')) {
       const dataId = el.getAttribute('data-id');
       if (dataId && !seenDataIds.has(dataId)) {
         el.setAttribute('id', dataId);

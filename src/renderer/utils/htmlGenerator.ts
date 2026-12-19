@@ -113,16 +113,15 @@ const cjkSlug = (text: string): string =>
  *    页码由 PagedJsAdapter 在分页完成后回填；
  * 4. 在目录列表前插入本地化标题（.toc-title）。
  */
-const enrichToc = (html: string, locale: Locale): string => {
+const enrichToc = (html: string, locale: Locale, tocDepth: number): string => {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
   const toc = doc.querySelector('.aimtp-toc');
   if (!toc) return html;
 
-  // 1. 校正标题 id 并保证全局唯一
+  // 1. 校正标题 id 并保证全局唯一（Paged.js 分页后会把 id 改为 data-id，由 PagedJsAdapter 恢复）
   const headings = Array.from(doc.querySelectorAll('h1, h2, h3, h4, h5, h6')) as HTMLElement[];
   const usedIds = new Set<string>();
-  const headingByText = new Map<string, HTMLElement[]>();
   for (const h of headings) {
     let id = h.id;
     if (!id || usedIds.has(id)) {
@@ -133,27 +132,28 @@ const enrichToc = (html: string, locale: Locale): string => {
     }
     usedIds.add(id);
     h.id = id;
-    const key = (h.textContent || '').trim();
-    if (!headingByText.has(key)) headingByText.set(key, []);
-    headingByText.get(key)!.push(h);
   }
 
-  // 2 & 3. 重写 TOC 链接 href 并追加引导点 + 页码占位
-  const links = Array.from(toc.querySelectorAll('a[href^="#"]')) as HTMLAnchorElement[];
-  for (const link of links) {
-    const key = (link.textContent || '').trim();
-    const candidates = headingByText.get(key);
-    if (candidates && candidates.length) {
-      const target = candidates.shift()!; // 取下一个未匹配的同级标题，正确处理重复标题
-      link.setAttribute('href', `#${target.id}`);
-      const leader = doc.createElement('span');
-      leader.className = 'toc-leader';
-      const page = doc.createElement('span');
-      page.className = 'toc-page';
-      page.setAttribute('data-target', target.id);
-      link.appendChild(leader);
-      link.appendChild(page);
-    }
+  // 2 & 3. 按文档顺序一一配对，重写 TOC 链接 href 并追加引导点 + 页码占位。
+  // 目录中的链接顺序与「同层级标题（level ≤ tocDepth）」的文档顺序一致，
+  // 故按索引配对比按文本匹配更稳健（可正确处理重复标题、含内联标记的标题）。
+  const tocLinks = Array.from(toc.querySelectorAll('a[href^="#"]')) as HTMLAnchorElement[];
+  const tocHeadings = headings.filter((h) => {
+    const lvl = parseInt(h.tagName.substring(1), 10);
+    return lvl >= 1 && lvl <= tocDepth;
+  });
+  for (let i = 0; i < tocLinks.length; i++) {
+    const target = tocHeadings[i];
+    if (!target) break;
+    const link = tocLinks[i];
+    link.setAttribute('href', `#${target.id}`);
+    const leader = doc.createElement('span');
+    leader.className = 'toc-leader';
+    const page = doc.createElement('span');
+    page.className = 'toc-page';
+    page.setAttribute('data-target', target.id);
+    link.appendChild(leader);
+    link.appendChild(page);
   }
 
   // 4. 本地化目录标题
@@ -282,7 +282,7 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
     // 目录（TOC）后处理：仅当文档含 [TOC]（插件已生成 .aimtp-toc）时生效。
     // 校正标题 id 与 TOC 链接 href 的中文一致性，并追加页码占位（分页后回填）。
     if (extensions.toc) {
-      result = enrichToc(result, locale);
+      result = enrichToc(result, locale, extensions.tocDepth);
     }
 
     const hljsTheme = extensions.codeTheme || 'github';
