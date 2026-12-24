@@ -7,7 +7,9 @@ import { getHljsTheme, getHljsBaseStyles } from './hljsThemes';
 import { parseFrontMatter, formatDate } from './frontMatter';
 import type { FrontMatterData } from './frontMatter';
 import { isErrorCode, getTranslations, type Locale } from '../../shared/i18n';
-import { renderMermaidSync } from './mermaidPlugin';
+import { TimeoutError } from './asyncUtils';
+import { escapeHtml } from './htmlUtils';
+import { renderMermaidToSvg } from './mermaidPlugin';
 import { renderMathInlineAsync, renderMathDisplayAsync } from './mathjaxPlugin';
 import { buildFinalCss, getPageWidthMm, getPageHeightMm } from './cssTemplate';
 import previewCssTemplate from '../assets/preview.css?raw';
@@ -203,7 +205,7 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
 
     if (extensions.mermaid) {
       try {
-        result = await preRenderMermaid(result);
+        result = await preRenderMermaid(result, locale);
       } catch (error) {
         logger.error('Mermaid pre-render error:', error);
       }
@@ -229,7 +231,9 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
         logger.log(`DOMPurify sanitization completed, content length: ${result.length}`);
       }
     } catch (e) {
-      logger.warn('DOMPurify sanitization failed:', e);
+      // fail-closed：净化失败时绝不把未净化的 HTML 送入预览 iframe
+      logger.error('DOMPurify sanitization failed:', e);
+      throw new Error('errors.sanitizationFailed');
     }
 
     if (extensions.footnotes && extensions.footnoteMode === 'page-bottom') {
@@ -343,7 +347,7 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
       <div class="cover-content">
           <h1>${DOMPurify.sanitize(String(titleText))}</h1>
           ${frontMatter.author ? `<p class="cover-author">${DOMPurify.sanitize(frontMatter.author)}</p>` : ''}
-          ${frontMatter.date ? `<p class="cover-date">${formatDate(frontMatter.date)}</p>` : ''}
+          ${frontMatter.date ? `<p class="cover-date">${DOMPurify.sanitize(formatDate(frontMatter.date))}</p>` : ''}
       </div>
     </div>
   ` : ''}
@@ -359,142 +363,134 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
     if (error instanceof Error && isErrorCode(error.message)) {
       throw error;
     }
-    return `<html><body><h1>Error generating HTML</h1><p>${(error as Error).message}</p></body></html>`;
+    const message = escapeHtml(error instanceof Error ? error.message : String(error));
+    return `<html><body><h1>Error generating HTML</h1><p>${message}</p></body></html>`;
   }
 };
 
-const decodeHtmlEntities = (text: string): string => {
-  return text
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, '/');
+const MERMAID_DOC_TIMEOUT = 30000;
+const MERMAID_SINGLE_TIMEOUT = 8000;
+
+const createMermaidErrorNode = (doc: Document, message: string): HTMLElement => {
+  const el = doc.createElement('div');
+  el.className = 'mermaid-error';
+  el.textContent = message;
+  return el;
 };
 
-const preRenderMermaid = async (html: string): Promise<string> => {
-  const mermaidRegex = /<pre class="mermaid"[^>]*>([\s\S]*?)<\/pre>/g;
-  const matches = [...html.matchAll(mermaidRegex)];
-
-  if (matches.length === 0) {
-    return html;
+/** 检查 CSS 值中的括号是否配对，避免写入被截断的 rgb()/color-mix() 声明 */
+const hasBalancedParens = (value: string): boolean => {
+  let depth = 0;
+  for (const char of value) {
+    if (char === '(') depth++;
+    else if (char === ')') depth--;
+    if (depth < 0) return false;
   }
-
-  logger.log(`Pre-rendering ${matches.length} Mermaid diagram(s)...`);
-
-  for (const match of matches) {
-    const fullMatch = match[0];
-    const code = decodeHtmlEntities(match[1].trim());
-
-    try {
-      let svg = await renderMermaidSync(code);
-
-      // 修复：Mermaid 11 生成的 SVG 根元素有 data-id 但没有 id，
-      // 导致内部 CSS 选择器 #mermaid-xxx 无法命中，消息线等样式失效。
-      // 这里将 data-id 同步为 id，使内部样式表生效。
-      const dataIdMatch = svg.match(/<svg[^>]*?\sdata-id="([^"]+)"/);
-      if (dataIdMatch && !/<svg[^>]*?\sid=/.test(svg)) {
-        svg = svg.replace('<svg', `<svg id="${dataIdMatch[1]}"`);
-      }
-
-      // 修复：将 CSS 中的 stroke 值直接写入元素 inline style。
-      // Mermaid 在 <line> 等元素上设置 stroke="none"，依赖 CSS
-      // #mermaid-xxx .className { stroke: color } 来覆盖。但 Paged.js
-      // 可能删除 SVG 的 id 属性（存储为 data-id），导致 CSS 选择器
-      // 失效，线条不可见。将 stroke 值直接写入 inline style 可绕过
-      // 此问题，因为 inline style 特异性最高，不依赖 CSS 选择器。
-      svg = applyMermaidStrokeInline(svg);
-
-      // Extract CSS from SVG's <style> and inject it outside the SVG as a
-      // fallback, in case the rendering environment (e.g. Paged.js) strips
-      // <style> elements nested inside SVG. This ensures Mermaid's
-      // class-based styles (e.g. .messageLine0 { stroke: signalColor })
-      // still apply — otherwise <line> elements with stroke="none" would
-      // remain invisible.
-      const cssMatch = svg.match(/<style[^>]*>([\s\S]*?)<\/style>/);
-      const svgWithFallback = cssMatch
-        ? svg + `<style class="mermaid-fallback-css">${cssMatch[1]}</style>`
-        : svg;
-      html = html.replace(fullMatch, svgWithFallback);
-    } catch (error) {
-      logger.error(`Failed to render Mermaid diagram:`, error);
-      html = html.replace(
-        fullMatch,
-        `<div class="mermaid-error" style="color: #d4462a; padding: 12px; background: #fff8f8; border: 1px solid #ffc1aa; border-radius: 6px;">Mermaid 渲染失败: ${(error as Error).message}</div>`
-      );
-    }
-  }
-
-  return html;
+  return depth === 0;
 };
 
 /**
- * 从 Mermaid SVG 的 <style> 中提取 stroke/fill 声明，直接写入元素 inline style。
- * 这样即使 Paged.js 删除了 SVG 的 id 属性导致 CSS 选择器失效，
- * 值仍能通过 inline style 生效（inline style 特异性最高）。
+ * Mermaid 13 SVG 最小兼容修补：
+ * 1. v13 render(id) 已设置根 <svg id>，仅当缺失时从 data-id 兜底同步；
+ * 2. Paged.js 克隆可能剥离 SVG 内 <style> 或改写 id，因此把 <style> 中的
+ *    stroke/fill 静态值（output.cssVariables:false）写入 inline style；
+ *    跳过实心箭头（fill 有颜色且 stroke=none），避免给箭头多余描边。
+ * v12 的外部 <style class="mermaid-fallback-css"> 复制已移除，避免多图表 class 串色。
  */
-function applyMermaidStrokeInline(svg: string): string {
-  const cssMatch = svg.match(/<style[^>]*>([\s\S]*?)<\/style>/);
-  if (!cssMatch) return svg;
+const applyV13SvgCompat = (svgEl: SVGElement): void => {
+  if (!svgEl.id && svgEl.getAttribute('data-id')) {
+    svgEl.id = svgEl.getAttribute('data-id')!;
+  }
 
-  const cssText = cssMatch[1];
-  // className → { prop: value }  (e.g. { stroke: '#999', fill: '#e8e8e8' })
+  const styleEl = svgEl.querySelector('style');
+  if (!styleEl?.textContent) return;
+
   const propsByClass = new Map<string, Map<string, string>>();
-
-  // 解析 CSS 规则，提取每个 class 的 stroke/fill 值
-  // 规则格式：#mermaid-xxx .className { stroke: color; fill: color; ... }
   const ruleRegex = /\.([a-zA-Z0-9_-]+)\s*\{([^}]*)\}/g;
-  let m: RegExpExecArray | null;
-  while ((m = ruleRegex.exec(cssText)) !== null) {
-    const className = m[1];
-    const declarations = m[2];
+  let match: RegExpExecArray | null;
+  while ((match = ruleRegex.exec(styleEl.textContent)) !== null) {
+    const className = match[1];
+    if (propsByClass.has(className)) continue;
     const props = new Map<string, string>();
-
     for (const prop of ['stroke', 'fill'] as const) {
-      const propMatch = declarations.match(
-        new RegExp(`(?:^|[;{])\\s*${prop}\\s*:\\s*([^;}\\s]+)`)
+      const propMatch = match[2].match(
+        new RegExp(`(?:^|[;{])\\s*${prop}\\s*:\\s*([^;}]+)`),
       );
-      if (propMatch && propMatch[1] !== 'none') {
-        props.set(prop, propMatch[1]);
+      const value = propMatch?.[1]?.trim();
+      if (value && value !== 'none' && !value.includes('var(') && hasBalancedParens(value)) {
+        props.set(prop, value);
       }
     }
-
-    if (props.size > 0 && !propsByClass.has(className)) {
-      propsByClass.set(className, props);
-    }
+    if (props.size > 0) propsByClass.set(className, props);
   }
+  if (propsByClass.size === 0) return;
 
-  if (propsByClass.size === 0) return svg;
-
-  // 使用 DOMParser 解析 SVG，将 stroke/fill 值写入元素 inline style
-  try {
-    const parser = new DOMParser();
-    const svgDoc = parser.parseFromString(svg, 'image/svg+xml');
-    if (svgDoc.querySelector('parsererror')) return svg;
-
+  for (const el of svgEl.querySelectorAll('*')) {
     for (const [className, props] of propsByClass) {
-      const elements = svgDoc.querySelectorAll(`.${className}`);
-      for (const el of elements) {
-        const overrides: string[] = [];
-        for (const [prop, value] of props) {
-          if (el.getAttribute(prop) === 'none') {
-            overrides.push(`${prop}: ${value}`);
-          }
-        }
-        if (overrides.length > 0) {
-          const currentStyle = el.getAttribute('style') || '';
-          el.setAttribute('style', `${overrides.join('; ')}; ${currentStyle}`);
-        }
+      if (!el.classList.contains(className)) continue;
+      for (const [prop, value] of props) {
+        if (el.getAttribute(prop) !== 'none') continue;
+        if (prop === 'stroke' && el.getAttribute('fill') && el.getAttribute('fill') !== 'none') continue;
+        (el as SVGElement).style.setProperty(prop, value);
       }
     }
-
-    return new XMLSerializer().serializeToString(svgDoc.documentElement);
-  } catch {
-    return svg;
   }
-}
+};
+
+/**
+ * Mermaid 13 DOM 化预渲染：
+ * - 直接读取 <pre>.textContent，不再做正则抓取与实体解码；
+ * - 用节点替换彻底消除 String.replace 的 $& / $` / $' 展开问题；
+ * - 单图 8s / 全文 30s 超时，失败或超时仅替换当前图，不中断全文。
+ */
+const preRenderMermaid = async (html: string, locale: Locale): Promise<string> => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const pres = Array.from(doc.querySelectorAll('pre.mermaid'));
+  if (pres.length === 0) return html;
+
+  const errors = getTranslations(locale).errors;
+  const deadline = Date.now() + MERMAID_DOC_TIMEOUT;
+  logger.log(`Pre-rendering ${pres.length} Mermaid v13 diagram(s)...`);
+
+  for (const [index, pre] of pres.entries()) {
+    const id = pre.id || `mermaid-${index + 1}`;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      logger.error(`[Mermaid] Document timeout reached, skipping ${id}`);
+      pre.replaceWith(createMermaidErrorNode(doc, errors.mermaidTimeout));
+      continue;
+    }
+
+    try {
+      const { svg } = await renderMermaidToSvg(
+        pre.textContent ?? '',
+        id,
+        Math.min(MERMAID_SINGLE_TIMEOUT, remaining),
+      );
+      const svgDoc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      if (svgDoc.querySelector('parsererror')) {
+        throw new Error('Invalid SVG returned by Mermaid');
+      }
+      const svgEl = doc.importNode(svgDoc.documentElement, true) as SVGElement;
+      svgEl.classList.add('aimtp-mermaid-svg');
+      applyV13SvgCompat(svgEl);
+      pre.replaceWith(svgEl);
+    } catch (error) {
+      logger.error(`[Mermaid] Failed to render ${id}:`, error);
+      const isTimeout = error instanceof TimeoutError;
+      const fallback = isTimeout ? errors.mermaidTimeout : errors.mermaidRenderFailed;
+      // v13 MermaidError.shortMessage 为单行摘要；error.message 是多行代码框，不适合直接展示
+      const shortMessage = !isTimeout && error && typeof error === 'object' && 'shortMessage' in error
+        ? String((error as { shortMessage?: unknown }).shortMessage ?? '').slice(0, 200)
+        : '';
+      const node = createMermaidErrorNode(doc, shortMessage ? `${fallback}: ${shortMessage}` : fallback);
+      if (shortMessage) node.setAttribute('title', shortMessage);
+      pre.replaceWith(node);
+    }
+  }
+
+  return doc.body.innerHTML;
+};
 
 const preRenderMathJax = async (markdown: string): Promise<string> => {
   const isLikelyMath = (s: string): boolean => {

@@ -332,18 +332,25 @@ export class PagedJsAdapter implements LayoutEngine {
     // [PAGEDJS_WORKAROUND] 5.8. Restore id on elements after Paged.js processing.
     // Paged.js's clone function (S) removes id attributes and stores them as data-id
     // to avoid duplicate IDs when splitting content across pages. This strips the id
-    // from headings and other anchored elements too, which breaks:
-    // 1) Mermaid CSS #id selectors (e.g. #mermaid-xxx .messageLine1 { stroke: #999 }).
-    // 2) SVG URL references: marker-start="url(#xxx)", fill="url(#gradient)", etc.
-    // 3) Anchor targets: TOC / footnote / cross-reference links (href="#id") can't
+    // from headings, anchored elements and the root <svg id="mermaid-xxx">, which breaks:
+    // 1) SVG URL references: fill="url(#mermaid-xxx-...)" etc.
+    // 2) Anchor targets: TOC / footnote / cross-reference links (href="#id") can't
     //    resolve when the target's id has been stripped → 链接无法跳转.
-    // Restore id from data-id for ALL such elements, keeping only the first occurrence
-    // of each id (page-split duplicates are left as data-id) to avoid invalid dupes.
+    // Mermaid 13 uses short data-id on SVG nodes/edges/subgraphs (e.g. data-id="A",
+    // data-id="L_A_B") for AST mapping — those are NOT stripped ids and must be
+    // excluded, otherwise they pollute the document's global id space.
+    // SVG <defs> / <clipPath> ids stripped by Paged.js keep Mermaid's
+    // "mermaid-<counter>-<timestamp>" prefix and must be restored so that
+    // fill="url(#...)" references continue to resolve.
+    // Restore id from data-id for HTML elements and prefixed SVG ids, keeping only
+    // the first occurrence of each id (page-split duplicates stay as data-id).
     // NOTE: 必须在本步骤之后的 fillTocPageNumbers 之前完成，否则页码回填读不到 h.id。
     const seenDataIds = new Set<string>();
     for (const el of doc.querySelectorAll('[data-id]')) {
       const dataId = el.getAttribute('data-id');
-      if (dataId && !seenDataIds.has(dataId)) {
+      if (!dataId) continue;
+      if (el.closest('svg') && !/^mermaid-\d+-\d+/.test(dataId)) continue;
+      if (!seenDataIds.has(dataId)) {
         el.setAttribute('id', dataId);
         seenDataIds.add(dataId);
       }

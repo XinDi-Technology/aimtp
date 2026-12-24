@@ -4,6 +4,7 @@ import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/index.css';
 import { injectAppFontFaces } from './utils/fontFace';
+import { escapeHtml } from './utils/htmlUtils';
 
 const handleError = (error: Error, source?: string) => {
   console.error(`[Aimtp] Error in ${source || 'unknown'}:`, error);
@@ -31,7 +32,7 @@ const handleError = (error: Error, source?: string) => {
         Failed to initialize the application. Please try restarting.
       </p>
       <pre style="margin-top: 20px; padding: 15px; background: #1a1a1a; color: #f5f5f5; border-radius: 8px; max-width: 600px; overflow-x: auto; font-size: 14px;">
-        ${error?.stack || error?.message || 'Unknown error'}
+        ${escapeHtml(String(error?.stack || error?.message || 'Unknown error'))}
       </pre>
     </div>
   `;

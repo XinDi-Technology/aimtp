@@ -1,4 +1,5 @@
 import { logger } from './logger';
+import { withTimeout } from './asyncUtils';
 
 // 过滤 MathJax 内部字体版本检查的噪音日志
 const _suppressVersionWarn = () => {
@@ -261,18 +262,6 @@ const serializeNode = (node: unknown, mj: MathJaxGlobal): string => {
     logger.error('[MathJax] All serialization methods failed');
     return '';
   }
-};
-
-/**
- * 带超时的 Promise 包装器
- */
-const withTimeout = <T>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} timeout after ${ms}ms`)), ms),
-    ),
-  ]);
 };
 
 /**

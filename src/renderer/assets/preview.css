@@ -577,21 +577,11 @@ ul.contains-task-list {
   text-orientation: mixed;
 }
 
-.mermaid {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 1em;
-  background: transparent;
-  overflow-x: auto;
-  margin: calc($$fontLineHeight * 1em) 0;
-}
-
-.mermaid svg {
+.aimtp-mermaid-svg {
   max-width: 100%;
   height: auto;
   display: block;
-  margin: 0 auto;
+  margin: calc($$fontLineHeight * 1em) 0;
 }
 
 .mermaid-error {

@@ -61,7 +61,7 @@ export default defineConfig({
   build: {
     outDir: resolve(__dirname, 'dist/renderer'),
     emptyOutDir: true,
-    target: 'es2020',
+    target: 'es2022',
     minify: 'oxc',
     chunkSizeWarningLimit: 600,
     cssMinify: true,
@@ -80,8 +80,8 @@ export default defineConfig({
           // 已知风险：mathjax 使用 new Function() 动态编译 TeX 表达式，在严格 CSP 环境下需要 unsafe-eval
           // 缓解措施：用户输入经 DOMPurify 净化，Electron 环境通过 CSP 白名单控制
           if (id.includes('node_modules/mathjax/')) return 'vendor-mathjax';
-          // Mermaid（图表渲染，体积约 1000kB）
-          if (id.includes('node_modules/mermaid/')) return 'vendor-mermaid';
+          // Mermaid 13（核心与全部图表插件位于 mermaid 与 @mermaid-js/*，按需加载）
+          if (id.includes('node_modules/mermaid/') || id.includes('node_modules/@mermaid-js/')) return 'vendor-mermaid';
           // Paged.js（分页排版引擎）
           if (id.includes('node_modules/pagedjs/')) return 'vendor-pagedjs';
         },

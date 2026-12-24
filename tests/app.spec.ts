@@ -254,6 +254,33 @@ test.describe('Aimtp Application', () => {
       const count = await pages.count();
       expect(count).toBeGreaterThanOrEqual(1);
     });
+
+    test('should render Mermaid 13 diagrams with scoped data-id', async ({ page }) => {
+      const previewFrame = page.frameLocator('.editor-preview iframe').first();
+      await previewFrame.locator('.pagedjs_page').first().waitFor({
+        state: 'attached',
+        timeout: 20000,
+      });
+
+      const svgs = previewFrame.locator('svg.aimtp-mermaid-svg');
+      await svgs.first().waitFor({ state: 'attached', timeout: 20000 });
+      expect(await svgs.count()).toBeGreaterThanOrEqual(1);
+      expect(await previewFrame.locator('pre.mermaid').count()).toBe(0);
+      expect(await previewFrame.locator('.mermaid-error').count()).toBe(0);
+
+      const info = await svgs.first().evaluate((svg) => ({
+        id: svg.getAttribute('id') || '',
+        viewBox: svg.getAttribute('viewBox') || '',
+        texts: svg.querySelectorAll('text').length,
+        pollutedIds: svg.querySelectorAll('[data-id][id]').length,
+        fallbackStyles: svg.parentElement?.querySelectorAll('style.mermaid-fallback-css').length ?? 0,
+      }));
+      expect(info.id).toMatch(/^mermaid-/);
+      expect(info.viewBox).toBeTruthy();
+      expect(info.texts).toBeGreaterThan(0);
+      expect(info.pollutedIds).toBe(0);
+      expect(info.fallbackStyles).toBe(0);
+    });
   });
 
   test.describe('Page Stacking Mode', () => {

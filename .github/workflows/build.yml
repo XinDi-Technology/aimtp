@@ -49,9 +49,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      # 运行TypeScript类型检查（可选）
+      # 运行 TypeScript 类型检查（阻断：v13 配置字段需严格校验）
       - name: TypeScript type check
-        run: npm run typecheck || echo "::warning::Type check has warnings, but continuing..."
+        run: npm run typecheck
 
   # 测试作业
   test:
