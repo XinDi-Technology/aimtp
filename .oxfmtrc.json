@@ -11,6 +11,7 @@
   "endOfLine": "lf",
   "insertFinalNewline": true,
   "sortImports": {
+    "newlinesBetween": false,
     "partitionByComment": true,
     "partitionByNewline": true,
     "sortSideEffects": false
