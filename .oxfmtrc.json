@@ -23,6 +23,7 @@
     "build/**",
     "package-lock.json",
     "src/renderer/public/vendor/**",
+    "src/renderer/assets/preview.css",
     "src/renderer/assets/vendor/**",
     "src/fonts/**",
     "tests/fixtures/**",
