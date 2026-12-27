@@ -28,11 +28,14 @@ export function buildMenu(locale: Locale, mainWindow: BrowserWindow | null): Men
         {
           label: m('about'),
           click: () => {
-            dialog.showMessageBox({
+            const aboutDialog = dialog.showMessageBox({
               type: 'info',
               title: m('about'),
               message: `${app.getName()} v${app.getVersion()}`,
               detail: m('aboutDetail'),
+            });
+            void aboutDialog.catch((err) => {
+              dialog.showErrorBox(m('about'), String(err));
             });
           },
         },

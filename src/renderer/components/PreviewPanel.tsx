@@ -83,7 +83,7 @@ const PreviewPanel: React.FC = () => {
   const prevSettingsRef = useRef<AppSettingsSnapshot | null>(null);
   const prevTemplateRef = useRef<string>('');
   const needsCorrectionRef = useRef(false);
-  const doFullRenderRef = useRef<() => void>(() => {});
+  const doFullRenderRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   const [loading, setLoading] = useState(false);
   const [pageCount, setPageCount] = useState(0);
@@ -284,7 +284,7 @@ const PreviewPanel: React.FC = () => {
             }
             visualCorrectionTimerRef.current = setTimeout(() => {
               needsCorrectionRef.current = false;
-              doFullRenderRef.current();
+              void doFullRenderRef.current();
             }, VISUAL_CORRECTION_DELAY);
           }
           break;
@@ -430,7 +430,7 @@ const PreviewPanel: React.FC = () => {
     const delay = category === 'visual-only' ? 56 : 300;
 
     debounceTimerRef.current = setTimeout(() => {
-      doRender();
+      void doRender();
     }, delay);
 
     return () => {
@@ -447,7 +447,7 @@ const PreviewPanel: React.FC = () => {
     prevSettingsRef.current = currentSnapshot();
     prevTemplateRef.current = currentTemplate;
     // oxlint-disable-next-line react/set-state-in-effect -- mount 时同步执行首次渲染，属官方认可的初始化例外
-    doFullRender();
+    void doFullRender();
     // oxlint-disable-next-line react/exhaustive-deps -- 空依赖为有意设计：仅 mount 初始化一次
   }, []);
 

@@ -7,7 +7,6 @@ import type {
 
 export class LayoutDOMManager {
   private current: LayoutDOM | null = null;
-  private sourceHash: string = '';
 
   getCurrent(): LayoutDOM | null {
     return this.current;

@@ -22,7 +22,7 @@ let mainWindow: BrowserWindow | null = null;
 // 原生菜单当前使用的界面语言，随渲染层切换而更新
 let currentLocale: Locale = 'zh';
 
-function createWindow() {
+async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -42,13 +42,20 @@ function createWindow() {
   });
 
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
+    await mainWindow.loadURL('http://localhost:5173');
   } else {
-    mainWindow.loadFile(join(app.getAppPath(), 'dist', 'renderer', 'index.html'));
+    await mainWindow.loadFile(join(app.getAppPath(), 'dist', 'renderer', 'index.html'));
   }
 
   mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
     logger.error('Window failed to load:', errorCode, errorDescription);
+  });
+}
+
+/** 打开外部链接：失败时记录上下文，避免未处理的 Promise rejection */
+function openExternalSafe(url: string): void {
+  void shell.openExternal(url).catch((err) => {
+    logger.error('Failed to open external URL:', url, err);
   });
 }
 
@@ -248,7 +255,7 @@ app.on('web-contents-created', (event, contents) => {
     const parsedUrl = new URL(navigationUrl);
     if (parsedUrl.origin !== 'http://localhost:5173' && !navigationUrl.startsWith('file://')) {
       event.preventDefault();
-      shell.openExternal(navigationUrl);
+      openExternalSafe(navigationUrl);
     }
   });
 
@@ -262,14 +269,14 @@ app.on('web-contents-created', (event, contents) => {
       return;
     }
     event.preventDefault();
-    shell.openExternal(url);
+    openExternalSafe(url);
   });
 
   contents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http://localhost:5173') || url.startsWith('file://')) {
       return { action: 'allow' };
     }
-    shell.openExternal(url);
+    openExternalSafe(url);
     return { action: 'deny' };
   });
 });
@@ -284,15 +291,21 @@ process.on('unhandledRejection', (reason, promise) => {
 
 app.commandLine.appendSwitch('disable-font-subsetting');
 
-app.whenReady().then(() => {
+async function bootstrap(): Promise<void> {
   ensureTemplatesDir();
-  createWindow();
+  await createWindow();
   Menu.setApplicationMenu(buildMenu(currentLocale, mainWindow));
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+      void createWindow().catch((err) => {
+        logger.error('Failed to create window on activate:', err);
+      });
     }
   });
+}
+
+app.whenReady().then(bootstrap).catch((err) => {
+  logger.error('Startup failed:', err);
 });
 
 app.on('window-all-closed', () => {
