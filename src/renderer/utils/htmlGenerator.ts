@@ -431,7 +431,7 @@ const applyV13SvgCompat = (svgEl: SVGElement): void => {
       for (const [prop, value] of props) {
         if (el.getAttribute(prop) !== 'none') continue;
         if (prop === 'stroke' && el.getAttribute('fill') && el.getAttribute('fill') !== 'none') continue;
-        (el as SVGElement).style.setProperty(prop, value);
+        if (el instanceof SVGElement) el.style.setProperty(prop, value);
       }
     }
   }
@@ -471,10 +471,13 @@ const preRenderMermaid = async (html: string, locale: Locale): Promise<string> =
       if (svgDoc.querySelector('parsererror')) {
         throw new Error('Invalid SVG returned by Mermaid');
       }
-      const svgEl = doc.importNode(svgDoc.documentElement, true) as SVGElement;
-      svgEl.classList.add('aimtp-mermaid-svg');
-      applyV13SvgCompat(svgEl);
-      pre.replaceWith(svgEl);
+      const imported = doc.importNode(svgDoc.documentElement, true);
+      if (!(imported instanceof SVGElement)) {
+        throw new Error('Imported Mermaid root is not an SVGElement');
+      }
+      imported.classList.add('aimtp-mermaid-svg');
+      applyV13SvgCompat(imported);
+      pre.replaceWith(imported);
     } catch (error) {
       logger.error(`[Mermaid] Failed to render ${id}:`, error);
       const isTimeout = error instanceof TimeoutError;
