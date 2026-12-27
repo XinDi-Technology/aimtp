@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.4.5 - 2026-12-27
+
+### 优化
+
+- 代码质量工具链重构：以 Oxlint 1.99 与 Oxfmt 0.84 替代 ESLint 10 + Prettier 3，新增 `.oxlintrc.json` 与 `.oxfmtrc.json` 统一规则与格式配置，CI `lint` job 增加 `Check formatting` 门禁
+- Oxlint 启用 `correctness` 基线、React Compiler 规则、`import/no-cycle` 与 `tsrs` 类型感知，配置化 `reportUnusedDisableDirectives` 并要求抑制注释附带理由
+- 新增 `.gitattributes` 固定 LF 行尾，`.oxfmtrc.json` 统一 `trailingComma: "all"`、`arrowParens: "always"`、内置 import 与 package.json 排序
+- TypeScript 升级至 7.1.2（Go 原生编译器），`tsconfig.electron.json` 补 `"types": ["node"]` 以适配 TS 7 默认 `types: []`
+- 移除旧配置 `eslint.config.mjs`、`.prettierrc` 与 `.eslintcache`；`npm run check` 聚合 lint、format:check 与 typecheck
+
+### 修复
+
+- 补齐 `src/renderer/assets/vendor/**` 生成物忽略边界，避免生成物被 lint/format 扫到
+
 ## v0.4.4 - 2026-12-26
 
 ### 优化

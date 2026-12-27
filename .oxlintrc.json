@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": { "browser": true, "node": true },
+  "settings": { "react": { "version": "19.3.1" } },
+  "plugins": ["eslint", "typescript", "react", "import"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eslint/no-console": ["warn", { "allow": ["warn", "error"] }],
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "import/no-cycle": "error"
+  },
+  "options": {
+    "reportUnusedDisableDirectives": "error",
+    "typeAware": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "release/**",
+    "coverage/**",
+    "test-results/**",
+    "playwright-report/**",
+    "node_modules/**",
+    "src/renderer/public/vendor/**",
+    "src/renderer/assets/vendor/**",
+    "scripts/**"
+  ],
+  "overrides": [
+    {
+      "files": ["src/main/logger.ts", "src/renderer/utils/logger.ts", "tests/**/*.ts"],
+      "rules": { "eslint/no-console": "off" }
+    },
+    {
+      "files": ["**/*.d.ts"],
+      "rules": { "typescript/no-explicit-any": "off" }
+    }
+  ]
+}

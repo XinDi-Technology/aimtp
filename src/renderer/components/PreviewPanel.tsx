@@ -446,9 +446,9 @@ const PreviewPanel: React.FC = () => {
     // 初始化 prevSettingsRef
     prevSettingsRef.current = currentSnapshot();
     prevTemplateRef.current = currentTemplate;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount 时同步执行首次渲染，属官方认可的初始化例外
+    // oxlint-disable-next-line react/set-state-in-effect -- mount 时同步执行首次渲染，属官方认可的初始化例外
     doFullRender();
-    // eslint-disable-next-line react-hooks/exhaustive-deps, @eslint-react/exhaustive-deps -- 空依赖为有意设计：仅 mount 初始化一次
+    // oxlint-disable-next-line react/exhaustive-deps -- 空依赖为有意设计：仅 mount 初始化一次
   }, []);
 
   // 清理 visual 修正定时器

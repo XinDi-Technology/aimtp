@@ -45,9 +45,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # 运行 ESLint 检查
-      - name: Run ESLint
+      # 运行 Oxlint 检查
+      - name: Run Oxlint
         run: npm run lint
+
+      # 检查代码格式
+      - name: Check formatting
+        run: npm run format:check
 
       # 运行 TypeScript 类型检查（阻断：v13 配置字段需严格校验）
       - name: TypeScript type check

@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "trailingComma": "all",
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "sortImports": {
+    "partitionByComment": true,
+    "partitionByNewline": true,
+    "sortSideEffects": false
+  },
+  "sortPackageJson": { "sortScripts": false },
+  "ignorePatterns": [
+    "dist/**",
+    "release/**",
+    "build/**",
+    "package-lock.json",
+    "src/renderer/public/vendor/**",
+    "src/renderer/assets/vendor/**",
+    "src/fonts/**",
+    "tests/fixtures/**",
+    "**/*.min.*",
+    "*.md",
+    "!README.md"
+  ]
+}
