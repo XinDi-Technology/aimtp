@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
-import { join } from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import { join } from 'path';
+import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
+import type { Locale } from '../shared/i18n';
 import { logger } from './logger';
+import { buildMenu } from './menu';
 import {
   clearAllTemplates,
   ensureTemplatesDir,
@@ -12,8 +14,6 @@ import {
   saveTemplate,
   type TemplateRecord,
 } from './templateStore';
-import { buildMenu } from './menu';
-import type { Locale } from '../shared/i18n';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -129,58 +129,62 @@ ipcMain.on('app:request-default-doc', () => {
 function getPageDimensionsMm(size: string, landscape: boolean): { width: number; height: number } {
   let w: number, h: number;
   if (size === 'A3') {
-    w = 297; h = 420;
+    w = 297;
+    h = 420;
   } else {
-    w = 210; h = 297;
+    w = 210;
+    h = 297;
   }
   return landscape ? { width: h, height: w } : { width: w, height: h };
 }
 
-ipcMain.handle('pdf:print-from-layout-html', async (
-  _event,
-  options: {
-    layoutHtml: string;
-    pageConfig: { size: string; orientation: string };
-    metadata?: { title?: string; author?: string; subject?: string; keywords?: string[] };
-  },
-) => {
-  let pdfWindow: BrowserWindow | null = null;
-  let tmpFile = '';
+ipcMain.handle(
+  'pdf:print-from-layout-html',
+  async (
+    _event,
+    options: {
+      layoutHtml: string;
+      pageConfig: { size: string; orientation: string };
+      metadata?: { title?: string; author?: string; subject?: string; keywords?: string[] };
+    },
+  ) => {
+    let pdfWindow: BrowserWindow | null = null;
+    let tmpFile = '';
 
-  try {
-    const pageSize = (options.pageConfig.size || 'A4') as 'A3' | 'A4';
-    const isLandscape = options.pageConfig.orientation === 'landscape';
-    const pageDims = getPageDimensionsMm(pageSize, isLandscape);
-    const width = Math.round(pageDims.width * 96 / 25.4);
-    const height = Math.round(pageDims.height * 96 / 25.4);
+    try {
+      const pageSize = (options.pageConfig.size || 'A4') as 'A3' | 'A4';
+      const isLandscape = options.pageConfig.orientation === 'landscape';
+      const pageDims = getPageDimensionsMm(pageSize, isLandscape);
+      const width = Math.round((pageDims.width * 96) / 25.4);
+      const height = Math.round((pageDims.height * 96) / 25.4);
 
-    pdfWindow = new BrowserWindow({
-      width,
-      height,
-      show: false,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        webSecurity: false,
-      },
-    });
+      pdfWindow = new BrowserWindow({
+        width,
+        height,
+        show: false,
+        webPreferences: {
+          nodeIntegration: false,
+          contextIsolation: true,
+          webSecurity: false,
+        },
+      });
 
-    // Use file:// URL instead of data:text/html so @font-face with file:///
-    // paths can resolve correctly (data:text/html blocks cross-origin font loading)
-    // webSecurity: false 允许临时 HTML 跨目录加载 woff2 字体文件
-    tmpFile = join(os.tmpdir(), `aimtp-export-${Date.now()}.html`);
-    fs.writeFileSync(tmpFile, options.layoutHtml, 'utf8');
-    const tmpUrl = 'file:///' + tmpFile.replace(/\\/g, '/');
+      // Use file:// URL instead of data:text/html so @font-face with file:///
+      // paths can resolve correctly (data:text/html blocks cross-origin font loading)
+      // webSecurity: false 允许临时 HTML 跨目录加载 woff2 字体文件
+      tmpFile = join(os.tmpdir(), `aimtp-export-${Date.now()}.html`);
+      fs.writeFileSync(tmpFile, options.layoutHtml, 'utf8');
+      const tmpUrl = 'file:///' + tmpFile.replace(/\\/g, '/');
 
-    await pdfWindow.loadURL(tmpUrl);
+      await pdfWindow.loadURL(tmpUrl);
 
-    await new Promise<void>((resolve) => {
-      pdfWindow!.webContents.once('did-finish-load', () => resolve());
-      setTimeout(resolve, 5000);
-    });
+      await new Promise<void>((resolve) => {
+        pdfWindow!.webContents.once('did-finish-load', () => resolve());
+        setTimeout(resolve, 5000);
+      });
 
-    // 补充 margin box 可见性保障，确保页眉页脚在 print 上下文中正常显示
-    await pdfWindow.webContents.insertCSS(`
+      // 补充 margin box 可见性保障，确保页眉页脚在 print 上下文中正常显示
+      await pdfWindow.webContents.insertCSS(`
       .pagedjs_margin,
       .pagedjs_margin-content {
         visibility: visible !important;
@@ -203,52 +207,57 @@ ipcMain.handle('pdf:print-from-layout-html', async (
       }
     `);
 
-    await pdfWindow.webContents.executeJavaScript('document.fonts.ready');
+      await pdfWindow.webContents.executeJavaScript('document.fonts.ready');
 
-    const pdfData = await pdfWindow.webContents.printToPDF({
-      pageSize,
-      landscape: isLandscape,
-      margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      printBackground: true,
-      preferCSSPageSize: false,
-    });
+      const pdfData = await pdfWindow.webContents.printToPDF({
+        pageSize,
+        landscape: isLandscape,
+        margins: { top: 0, bottom: 0, left: 0, right: 0 },
+        printBackground: true,
+        preferCSSPageSize: false,
+      });
 
-    // [PDF-METADATA] Chromium printToPDF only writes Title (taken from
-    // document.title, which stays the app name) and does not support
-    // Author/Subject/Keywords at all. Write the YAML Front Matter derived
-    // document properties into the PDF Info dictionary via pdf-lib.
-    let output: Uint8Array = pdfData;
-    if (options.metadata) {
+      // [PDF-METADATA] Chromium printToPDF only writes Title (taken from
+      // document.title, which stays the app name) and does not support
+      // Author/Subject/Keywords at all. Write the YAML Front Matter derived
+      // document properties into the PDF Info dictionary via pdf-lib.
+      let output: Uint8Array = pdfData;
+      if (options.metadata) {
+        try {
+          const { PDFDocument } = await import('@cantoo/pdf-lib');
+          const pdfDoc = await PDFDocument.load(pdfData);
+          // Keep PDF 1.4: this fork preserves the original document header on save
+          // (upstream pdf-lib forces %PDF-1.7), and Chromium printToPDF emits 1.4.
+          // useObjectStreams must stay disabled: the default true would emit 1.5+
+          // xref-stream structure that 1.4 readers cannot parse.
+          const { title, author, subject, keywords } = options.metadata;
+          if (title) pdfDoc.setTitle(title);
+          if (author) pdfDoc.setAuthor(author);
+          if (subject) pdfDoc.setSubject(subject);
+          if (keywords?.length) pdfDoc.setKeywords(keywords);
+          output = await pdfDoc.save({ useObjectStreams: false });
+        } catch (metadataError) {
+          logger.error('Failed to write PDF metadata:', metadataError);
+        }
+      }
+
+      return output;
+    } catch (error) {
+      logger.error('Error in pdf:print-from-layout-html:', error);
+      // 只抛错误码，界面语言由渲染层翻译后再展示
+      throw new Error('errors.pdfGenerationError', { cause: error });
+    } finally {
+      if (pdfWindow && !pdfWindow.isDestroyed()) {
+        pdfWindow.destroy();
+      }
       try {
-        const { PDFDocument } = await import('@cantoo/pdf-lib');
-        const pdfDoc = await PDFDocument.load(pdfData);
-        // Keep PDF 1.4: this fork preserves the original document header on save
-        // (upstream pdf-lib forces %PDF-1.7), and Chromium printToPDF emits 1.4.
-        // useObjectStreams must stay disabled: the default true would emit 1.5+
-        // xref-stream structure that 1.4 readers cannot parse.
-        const { title, author, subject, keywords } = options.metadata;
-        if (title) pdfDoc.setTitle(title);
-        if (author) pdfDoc.setAuthor(author);
-        if (subject) pdfDoc.setSubject(subject);
-        if (keywords?.length) pdfDoc.setKeywords(keywords);
-        output = await pdfDoc.save({ useObjectStreams: false });
-      } catch (metadataError) {
-        logger.error('Failed to write PDF metadata:', metadataError);
+        fs.unlinkSync(tmpFile);
+      } catch {
+        /* 临时文件清理失败可忽略 */
       }
     }
-
-    return output;
-  } catch (error) {
-    logger.error('Error in pdf:print-from-layout-html:', error);
-    // 只抛错误码，界面语言由渲染层翻译后再展示
-    throw new Error('errors.pdfGenerationError', { cause: error });
-  } finally {
-    if (pdfWindow && !pdfWindow.isDestroyed()) {
-      pdfWindow.destroy();
-    }
-    try { fs.unlinkSync(tmpFile); } catch { /* 临时文件清理失败可忽略 */ }
-  }
-});
+  },
+);
 
 app.on('web-contents-created', (event, contents) => {
   contents.on('will-navigate', (event, navigationUrl) => {
@@ -263,14 +272,17 @@ app.on('web-contents-created', (event, contents) => {
   // 注意：Electron 回调签名为 (event, details)，preventDefault 在 event 上
   // Electron 44.5.1 的 d.ts 缺少该事件的重载（运行时 API 存在，见官方文档），故临时使用 @ts-expect-error
   // @ts-expect-error 待 Electron 上游补齐类型后移除此指令
-  contents.on('will-frame-navigate', (event: { preventDefault(): void }, details: { url: string }) => {
-    const { url } = details;
-    if (url.startsWith('http://localhost:5173') || url.startsWith('file://')) {
-      return;
-    }
-    event.preventDefault();
-    openExternalSafe(url);
-  });
+  contents.on(
+    'will-frame-navigate',
+    (event: { preventDefault(): void }, details: { url: string }) => {
+      const { url } = details;
+      if (url.startsWith('http://localhost:5173') || url.startsWith('file://')) {
+        return;
+      }
+      event.preventDefault();
+      openExternalSafe(url);
+    },
+  );
 
   contents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http://localhost:5173') || url.startsWith('file://')) {
@@ -304,9 +316,12 @@ async function bootstrap(): Promise<void> {
   });
 }
 
-app.whenReady().then(bootstrap).catch((err) => {
-  logger.error('Startup failed:', err);
-});
+app
+  .whenReady()
+  .then(bootstrap)
+  .catch((err) => {
+    logger.error('Startup failed:', err);
+  });
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

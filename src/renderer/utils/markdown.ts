@@ -1,12 +1,12 @@
-import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js';
-import mdTaskLists from 'markdown-it-task-lists';
+import MarkdownIt from 'markdown-it';
 import mdFootnote from 'markdown-it-footnote';
+import mdGithubAlerts from 'markdown-it-github-alerts';
 import mdIns from 'markdown-it-ins';
 import mdMark from 'markdown-it-mark';
 import mdSub from 'markdown-it-sub';
 import mdSup from 'markdown-it-sup';
-import mdGithubAlerts from 'markdown-it-github-alerts';
+import mdTaskLists from 'markdown-it-task-lists';
 import tocDoneRight from 'markdown-it-toc-done-right';
 import { mermaidPlugin } from './mermaidPlugin';
 
@@ -63,16 +63,24 @@ export const createMarkdownIt = (options: MarkdownItOptions): MarkdownItInstance
         try {
           // 得到经过highlight.js之后的html代码
           const preCode: string = hljs.highlight(str, { language: lang }).value;
-          
+
           // 以换行进行分割
           const lines: string[] = preCode.split(/\n/).slice(0, -1);
-          
+
           // 如果启用行号（包括单行）
           if (options.showLineNumbers && lines.length > 0) {
             // 添加自定义行号
-            let html: string = lines.map((item: string, index: number) => {
-              return '<li><span class="line-num" data-line="' + (index + 1) + '"></span>' + (item || ' ') + '</li>';
-            }).join('');
+            let html: string = lines
+              .map((item: string, index: number) => {
+                return (
+                  '<li><span class="line-num" data-line="' +
+                  (index + 1) +
+                  '"></span>' +
+                  (item || ' ') +
+                  '</li>'
+                );
+              })
+              .join('');
             html = '<ol class="code-lines">' + html + '</ol>';
             return '<pre class="hljs"><code>' + html + '</code></pre>';
           } else {
@@ -84,22 +92,32 @@ export const createMarkdownIt = (options: MarkdownItOptions): MarkdownItInstance
             }
             return html;
           }
-        } catch { /* 高亮失败时回退到转义输出 */ }
+        } catch {
+          /* 高亮失败时回退到转义输出 */
+        }
       }
-      
+
       // 未启用代码高亮或未指定语言，转义后返回
       const preCode: string = md.utils.escapeHtml(str);
       const lines: string[] = preCode.split(/\n/).slice(0, -1);
-      
+
       // 如果启用行号（包括单行）
       if (options.showLineNumbers && lines.length > 0) {
-        let html: string = lines.map((item: string, index: number) => {
-          return '<li><span class="line-num" data-line="' + (index + 1) + '"></span>' + (item || ' ') + '</li>';
-        }).join('');
+        let html: string = lines
+          .map((item: string, index: number) => {
+            return (
+              '<li><span class="line-num" data-line="' +
+              (index + 1) +
+              '"></span>' +
+              (item || ' ') +
+              '</li>'
+            );
+          })
+          .join('');
         html = '<ol class="code-lines">' + html + '</ol>';
         return '<pre class="hljs"><code>' + html + '</code></pre>';
       }
-      
+
       // 不显示行号，返回普通代码
       let html: string = '<pre class="hljs"><code>' + preCode + '</code></pre>';
       // 添加代码语言标签（如果有语言标识）
@@ -107,7 +125,7 @@ export const createMarkdownIt = (options: MarkdownItOptions): MarkdownItInstance
         html = html.replace('</code>', '</code><b class="lang-name">' + lang + '</b>');
       }
       return html;
-    }
+    },
   });
 
   if (options.taskLists) {
@@ -155,7 +173,12 @@ export const createMarkdownIt = (options: MarkdownItOptions): MarkdownItInstance
       containerClass: 'aimtp-toc',
       listType: 'ul',
       // 仅作为兜底；真实 id/href 由 enrichToc 重写，避免 encodeURIComponent 对中文的转写。
-      slugify: (str: string) => (str || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w一-龥-]/g, ''),
+      slugify: (str: string) =>
+        (str || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, '-')
+          .replace(/[^\w一-龥-]/g, ''),
     });
   }
 

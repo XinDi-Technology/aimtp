@@ -13,34 +13,34 @@
 
 /** 纯视觉变量 — 只更新 CSS，不重新分页 (~56ms) */
 const VISUAL_VARIABLES: readonly string[] = [
-  'fontBody',         // 字体族（不影响分页）
-  'fontCode',         // 代码字体族（不影响分页）
-  'fontLineHeight',   // 行高（通常不影响分页，极端由溢出检测兜底）
+  'fontBody', // 字体族（不影响分页）
+  'fontCode', // 代码字体族（不影响分页）
+  'fontLineHeight', // 行高（通常不影响分页，极端由溢出检测兜底）
   'paragraphSpacingCss', // 段落间距（通常不影响分页）
-  'targetDPI',        // 预览 DPI 校准（仅影响 transform: scale，不影响分页和导出）
+  'targetDPI', // 预览 DPI 校准（仅影响 transform: scale，不影响分页和导出）
 ] as const;
 
 /** 布局变量 — 需要重新分页 (~990ms，字号变更可能影响内容溢出和分页) */
 const LAYOUT_VARIABLES: readonly string[] = [
-  'pageSize',         // 页面尺寸 — 改变 @page 规则
-  'pageOrientation',  // 页面方向 — 改变 @page 规则
-  'marginTop',        // 上边距 — 改变 @page 规则
-  'marginRight',      // 右边距 — 改变 @page 规则
-  'marginBottom',     // 下边距 — 改变 @page 规则
-  'marginLeft',       // 左边距 — 改变 @page 规则
-  'fontBaseSize',     // 正文字号 — 可能影响分页
-  'codeFontSize',     // 代码字号 — 可能影响分页
-  'tableFontSize',    // 表格字号 — 可能影响分页
-  'coverTitleSize',   // 封面标题字号 — 可能影响封面分页
-  'coverAuthorSize',  // 封面作者字号 — 可能影响封面分页
-  'coverDateSize',    // 封面日期字号 — 可能影响封面分页
+  'pageSize', // 页面尺寸 — 改变 @page 规则
+  'pageOrientation', // 页面方向 — 改变 @page 规则
+  'marginTop', // 上边距 — 改变 @page 规则
+  'marginRight', // 右边距 — 改变 @page 规则
+  'marginBottom', // 下边距 — 改变 @page 规则
+  'marginLeft', // 左边距 — 改变 @page 规则
+  'fontBaseSize', // 正文字号 — 可能影响分页
+  'codeFontSize', // 代码字号 — 可能影响分页
+  'tableFontSize', // 表格字号 — 可能影响分页
+  'coverTitleSize', // 封面标题字号 — 可能影响封面分页
+  'coverAuthorSize', // 封面作者字号 — 可能影响封面分页
+  'coverDateSize', // 封面日期字号 — 可能影响封面分页
 ] as const;
 
 /** 内容变量 — 需要完整重新渲染 (~990ms) */
 const CONTENT_VARIABLES: readonly string[] = [
-  'coverPageCss',     // 封面 CSS — 改变 HTML 内容结构
-  'coverPadding',     // 封面内边距 — 改变 HTML 内容结构
-  'headerFooterCss',  // 页眉页脚 CSS — 改变 HTML 内容结构
+  'coverPageCss', // 封面 CSS — 改变 HTML 内容结构
+  'coverPadding', // 封面内边距 — 改变 HTML 内容结构
+  'headerFooterCss', // 页眉页脚 CSS — 改变 HTML 内容结构
 ] as const;
 
 /** 所有变量到类别的映射（用于快速查找） */

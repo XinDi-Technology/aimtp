@@ -4,14 +4,7 @@
   "directories": {
     "output": "release"
   },
-  "files": [
-    "dist/**/*",
-    "package.json",
-    "!**/*.map",
-    "!**/*.d.ts",
-    "!tests/**/*",
-    "!**/.DS_Store"
-  ],
+  "files": ["dist/**/*", "package.json", "!**/*.map", "!**/*.d.ts", "!tests/**/*", "!**/.DS_Store"],
   "extraResources": [
     {
       "from": "src/fonts",
@@ -33,7 +26,7 @@
   "asarUnpack": [],
   "compression": "maximum",
   "artifactName": "Aimtp-${version}-${os}-${arch}.${ext}",
-  "win": { 
+  "win": {
     "target": [
       {
         "target": "nsis",
@@ -56,11 +49,11 @@
     "deleteAppDataOnUninstall": false,
     "include": "build/uninstall-info.nsh"
   },
-  "mac": { 
+  "mac": {
     "target": "dmg",
     "category": "public.app-category.productivity"
   },
-  "linux": { 
+  "linux": {
     "target": "AppImage",
     "category": "Utility"
   },

@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
-import { useAppStore, PageSettings } from '../store/useAppStore';
 import { useI18n } from '../hooks';
+import { useAppStore, PageSettings } from '../store/useAppStore';
 
 export const SettingsPanel: React.FC = () => {
-  const { page, setPage, font, setFont, extensions, setExtensions, headerFooter, setHeaderFooter, cover, setCover, saveAsTemplate, preview, setPreview } = useAppStore();
+  const {
+    page,
+    setPage,
+    font,
+    setFont,
+    extensions,
+    setExtensions,
+    headerFooter,
+    setHeaderFooter,
+    cover,
+    setCover,
+    saveAsTemplate,
+    preview,
+    setPreview,
+  } = useAppStore();
   const { t } = useI18n();
   const [showModal, setShowModal] = useState(false);
   const [templateName, setTemplateName] = useState('');
@@ -42,7 +56,9 @@ export const SettingsPanel: React.FC = () => {
             <select
               className="setting-input setting-select setting-input-compact"
               value={page.orientation}
-              onChange={(e) => setPage({ orientation: e.target.value as PageSettings['orientation'] })}
+              onChange={(e) =>
+                setPage({ orientation: e.target.value as PageSettings['orientation'] })
+              }
             >
               <option value="portrait">{t.settings.page.orientationPortrait}</option>
               <option value="landscape">{t.settings.page.orientationLandscape}</option>
@@ -245,7 +261,9 @@ export const SettingsPanel: React.FC = () => {
               <select
                 className="setting-input setting-select"
                 value={extensions.footnoteMode}
-                onChange={(e) => setExtensions({ footnoteMode: e.target.value as 'end' | 'page-bottom' })}
+                onChange={(e) =>
+                  setExtensions({ footnoteMode: e.target.value as 'end' | 'page-bottom' })
+                }
               >
                 <option value="end">{t.settings.extensions.footnoteEnd}</option>
                 <option value="page-bottom">{t.settings.extensions.footnotePageBottom}</option>
@@ -254,7 +272,9 @@ export const SettingsPanel: React.FC = () => {
           )}
 
           <div className="setting-group">
-            <label className="setting-label" style={{ marginBottom: '8px', display: 'block' }}>{t.settings.extensions.pageBreak}</label>
+            <label className="setting-label" style={{ marginBottom: '8px', display: 'block' }}>
+              {t.settings.extensions.pageBreak}
+            </label>
             <label className="setting-checkbox">
               <input
                 type="checkbox"
@@ -431,12 +451,14 @@ export const SettingsPanel: React.FC = () => {
                   <select
                     className="setting-input setting-select"
                     value={headerFooter.header.font}
-                    onChange={(e) => setHeaderFooter({
-                      header: {
-                        ...headerFooter.header,
-                        font: e.target.value
-                      }
-                    })}
+                    onChange={(e) =>
+                      setHeaderFooter({
+                        header: {
+                          ...headerFooter.header,
+                          font: e.target.value,
+                        },
+                      })
+                    }
                   >
                     <option value="GWM Sans UI">GWM Sans UI</option>
                   </select>
@@ -447,12 +469,14 @@ export const SettingsPanel: React.FC = () => {
                   <select
                     className="setting-input setting-select"
                     value={headerFooter.header.alignment}
-                    onChange={(e) => setHeaderFooter({
-                      header: {
-                        ...headerFooter.header,
-                        alignment: e.target.value as 'left' | 'center' | 'right'
-                      }
-                    })}
+                    onChange={(e) =>
+                      setHeaderFooter({
+                        header: {
+                          ...headerFooter.header,
+                          alignment: e.target.value as 'left' | 'center' | 'right',
+                        },
+                      })
+                    }
                   >
                     <option value="left">{t.settings.headerFooter.alignLeft}</option>
                     <option value="center">{t.settings.headerFooter.alignCenter}</option>
@@ -465,12 +489,14 @@ export const SettingsPanel: React.FC = () => {
                   <select
                     className="setting-input setting-select"
                     value={headerFooter.header.content}
-                    onChange={(e) => setHeaderFooter({
-                      header: {
-                        ...headerFooter.header,
-                        content: e.target.value
-                      }
-                    })}
+                    onChange={(e) =>
+                      setHeaderFooter({
+                        header: {
+                          ...headerFooter.header,
+                          content: e.target.value,
+                        },
+                      })
+                    }
                   >
                     <option value="title">{t.settings.headerFooter.contentTitle}</option>
                     <option value="author">{t.settings.headerFooter.contentAuthor}</option>
@@ -489,12 +515,14 @@ export const SettingsPanel: React.FC = () => {
                   <select
                     className="setting-input setting-select"
                     value={headerFooter.footer.font}
-                    onChange={(e) => setHeaderFooter({
-                      footer: {
-                        ...headerFooter.footer,
-                        font: e.target.value
-                      }
-                    })}
+                    onChange={(e) =>
+                      setHeaderFooter({
+                        footer: {
+                          ...headerFooter.footer,
+                          font: e.target.value,
+                        },
+                      })
+                    }
                   >
                     <option value="GWM Sans UI">GWM Sans UI</option>
                   </select>
@@ -505,12 +533,14 @@ export const SettingsPanel: React.FC = () => {
                   <select
                     className="setting-input setting-select"
                     value={headerFooter.footer.alignment}
-                    onChange={(e) => setHeaderFooter({
-                      footer: {
-                        ...headerFooter.footer,
-                        alignment: e.target.value as 'left' | 'center' | 'right'
-                      }
-                    })}
+                    onChange={(e) =>
+                      setHeaderFooter({
+                        footer: {
+                          ...headerFooter.footer,
+                          alignment: e.target.value as 'left' | 'center' | 'right',
+                        },
+                      })
+                    }
                   >
                     <option value="left">{t.settings.headerFooter.alignLeft}</option>
                     <option value="center">{t.settings.headerFooter.alignCenter}</option>
@@ -523,15 +553,19 @@ export const SettingsPanel: React.FC = () => {
                   <select
                     className="setting-input setting-select"
                     value={headerFooter.footer.content}
-                    onChange={(e) => setHeaderFooter({
-                      footer: {
-                        ...headerFooter.footer,
-                        content: e.target.value
-                      }
-                    })}
+                    onChange={(e) =>
+                      setHeaderFooter({
+                        footer: {
+                          ...headerFooter.footer,
+                          content: e.target.value,
+                        },
+                      })
+                    }
                   >
                     <option value="pageNumber">{t.settings.headerFooter.contentPageNumber}</option>
-                    <option value="pageNumberTotal">{t.settings.headerFooter.contentPageNumberTotal}</option>
+                    <option value="pageNumberTotal">
+                      {t.settings.headerFooter.contentPageNumberTotal}
+                    </option>
                     <option value="title">{t.settings.headerFooter.contentTitle}</option>
                     <option value="author">{t.settings.headerFooter.contentAuthor}</option>
                     <option value="date">{t.settings.headerFooter.contentDate}</option>

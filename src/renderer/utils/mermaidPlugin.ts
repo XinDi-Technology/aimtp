@@ -89,11 +89,7 @@ export const renderMermaidToSvg = async (
   timeoutMs: number = MERMAID_RENDER_TIMEOUT,
 ): Promise<RenderResult> => {
   const mermaid = await ensureMermaid();
-  const result = await withTimeout(
-    mermaid.render(id, code),
-    timeoutMs,
-    `Mermaid render ${id}`,
-  );
+  const result = await withTimeout(mermaid.render(id, code), timeoutMs, `Mermaid render ${id}`);
 
   for (const warning of result.warnings) {
     logger.warn(`[Mermaid] warning for ${id}:`, warning);
@@ -134,7 +130,8 @@ const MERMAID_TYPE_ALIASES: Record<string, string | null> = {
   packet: null,
 };
 
-const MERMAID_TYPE_RE = /^(sequenceDiagram|classDiagram|stateDiagram-v2|stateDiagram|erDiagram|gantt|pie|journey|gitgraph|mindmap|timeline|quadrantChart|requirementDiagram|zenuml|sankey|xyChart|xychart|block|packet|C4Context|C4Container|C4Component|C4Deployment|flowchart|graph)\b/i;
+const MERMAID_TYPE_RE =
+  /^(sequenceDiagram|classDiagram|stateDiagram-v2|stateDiagram|erDiagram|gantt|pie|journey|gitgraph|mindmap|timeline|quadrantChart|requirementDiagram|zenuml|sankey|xyChart|xychart|block|packet|C4Context|C4Container|C4Component|C4Deployment|flowchart|graph)\b/i;
 
 const normalizeMermaidCode = (info: string, content: string): string => {
   const lowerInfo = info.toLowerCase();

@@ -1,15 +1,10 @@
 import type { FC } from 'react';
 import { useEffect, useState } from 'react';
-import { useAppStore, clearAllCustomTemplates } from '../store/useAppStore';
 import { useI18n } from '../hooks';
+import { useAppStore, clearAllCustomTemplates } from '../store/useAppStore';
 
 export const TemplateSelectionPanel: FC = () => {
-  const { 
-    customTemplates, 
-    selectPresetTemplate, 
-    applyTemplate, 
-    deleteTemplate
-  } = useAppStore();
+  const { customTemplates, selectPresetTemplate, applyTemplate, deleteTemplate } = useAppStore();
   const { t } = useI18n();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [templatesDir, setTemplatesDir] = useState('');
@@ -25,14 +20,18 @@ export const TemplateSelectionPanel: FC = () => {
       .then((dir) => {
         if (!cancelled) setTemplatesDir(dir);
       })
-      .catch(() => { /* 取不到目录就不展示路径 */ });
+      .catch(() => {
+        /* 取不到目录就不展示路径 */
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
   const handleOpenTemplateDir = () => {
-    void window.electronAPI?.templates?.openDir().catch(() => { /* 打开失败静默处理 */ });
+    void window.electronAPI?.templates?.openDir().catch(() => {
+      /* 打开失败静默处理 */
+    });
   };
 
   const handleClearPersonalData = async () => {
@@ -41,7 +40,9 @@ export const TemplateSelectionPanel: FC = () => {
     useAppStore.setState({ customTemplates: [] });
     try {
       localStorage.removeItem('aimtp-app-storage');
-    } catch { /* 清理失败不阻断 */ }
+    } catch {
+      /* 清理失败不阻断 */
+    }
     window.location.reload();
   };
 
@@ -67,13 +68,11 @@ export const TemplateSelectionPanel: FC = () => {
                   <span className="template-card-icon">{template.icon}</span>
                   <div className="template-row-text">
                     <h4>{template.name}</h4>
-                    <p className="template-card-desc">
-                      {template.desc}
-                    </p>
+                    <p className="template-card-desc">{template.desc}</p>
                   </div>
                 </div>
                 <div className="template-row-actions">
-                  <button 
+                  <button
                     className="btn btn-primary template-select-btn"
                     onClick={() => selectPresetTemplate(template.key)}
                   >
@@ -97,18 +96,19 @@ export const TemplateSelectionPanel: FC = () => {
                     <div className="template-row-text">
                       <h4>{template.name}</h4>
                       <p className="template-card-desc">
-                        {t.templatePanel.createdAt} {new Date(template.createdAt).toLocaleDateString()}
+                        {t.templatePanel.createdAt}{' '}
+                        {new Date(template.createdAt).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
                   <div className="template-row-actions">
-                    <button 
+                    <button
                       className="btn btn-primary template-select-btn"
                       onClick={() => applyTemplate(template.id)}
                     >
                       {t.templatePanel.select}
                     </button>
-                    <button 
+                    <button
                       className="btn btn-ghost template-delete-btn"
                       onClick={() => deleteTemplate(template.id)}
                       aria-label={t.templatePanel.delete}
@@ -138,8 +138,16 @@ export const TemplateSelectionPanel: FC = () => {
             </button>
 
             {templatesDir && (
-              <p style={{ color: '#666', fontSize: '12px', marginTop: '6px', wordBreak: 'break-all' }}>
-                {t.settings.actions.templateDirPrefix}{templatesDir}
+              <p
+                style={{
+                  color: '#666',
+                  fontSize: '12px',
+                  marginTop: '6px',
+                  wordBreak: 'break-all',
+                }}
+              >
+                {t.settings.actions.templateDirPrefix}
+                {templatesDir}
               </p>
             )}
 
@@ -162,7 +170,9 @@ export const TemplateSelectionPanel: FC = () => {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>{t.settings.modal.clearDataTitle}</h3>
             <p style={{ fontSize: '13px', lineHeight: 1.6 }}>
-              {t.settings.modal.clearDataMessage}{templatesDir ? `（${templatesDir}）` : ''}{t.settings.modal.clearDataMessageSuffix}
+              {t.settings.modal.clearDataMessage}
+              {templatesDir ? `（${templatesDir}）` : ''}
+              {t.settings.modal.clearDataMessageSuffix}
             </p>
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setShowClearConfirm(false)}>

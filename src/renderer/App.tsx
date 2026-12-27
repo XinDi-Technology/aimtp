@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PreviewPanel } from './components/PreviewPanel';
 import { SettingsPanel } from './components/SettingsPanel';
-import { Toolbar } from './components/Toolbar';
 import { StatusBar } from './components/StatusBar';
 import { TemplateSelectionPanel } from './components/TemplateSelectionPanel';
-import { useAppStore } from './store/useAppStore';
+import { Toolbar } from './components/Toolbar';
 import { usePDFExport, useFontLoading, useI18n } from './hooks';
+import { useAppStore } from './store/useAppStore';
 
 function App() {
   const { showTemplateSelection } = useAppStore();
@@ -38,7 +38,6 @@ function App() {
     window.electronAPI?.requestDefaultDoc?.();
   }, []);
 
-  
   return (
     <ErrorBoundary>
       <div className="app-container">
@@ -48,11 +47,11 @@ function App() {
         <main className="main-content">
           <Toolbar onExportPdf={handleExportPdf} />
           <div className="main-content-body">
-          {mountTemplate && showTemplateSelection && (
-            <section className="template-selection-inline" aria-label={t.app.templateSelection}>
-              <TemplateSelectionPanel />
-            </section>
-          )}
+            {mountTemplate && showTemplateSelection && (
+              <section className="template-selection-inline" aria-label={t.app.templateSelection}>
+                <TemplateSelectionPanel />
+              </section>
+            )}
             <div className="editor-preview" role="region" aria-label={t.app.preview}>
               <PreviewPanel />
             </div>

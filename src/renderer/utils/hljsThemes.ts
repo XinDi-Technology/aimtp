@@ -1,7 +1,7 @@
 /**
  * Highlight.js 主题样式（本地化，无 CDN 依赖）
  * 来源：https://github.com/highlightjs/highlight.js/tree/main/src/styles
- * 
+ *
  * 使用方式：
  * import { getHljsTheme } from './hljsThemes';
  * const css = getHljsTheme('github');
@@ -12,10 +12,37 @@
  * GitHub: 有蓝色左边框 + 灰色边框
  * 其他主题: 边框颜色与背景相同
  */
-const codeBlockStyles: Record<string, { border: string; borderLeft: string; lineNumberBorder: string; lineNumberColor: string; background: string }> = {
-  github: { border: '#d0d7de', borderLeft: '#d0d7de', lineNumberBorder: '#d0d7de', lineNumberColor: '#6a737d', background: '#f6f8fa' },
-  monokai: { border: '#d0d7de', borderLeft: '#d0d7de', lineNumberBorder: '#d0d7de', lineNumberColor: '#75715e', background: '#272822' },
-  dracula: { border: '#d0d7de', borderLeft: '#d0d7de', lineNumberBorder: '#d0d7de', lineNumberColor: '#6272a4', background: '#282a36' },
+const codeBlockStyles: Record<
+  string,
+  {
+    border: string;
+    borderLeft: string;
+    lineNumberBorder: string;
+    lineNumberColor: string;
+    background: string;
+  }
+> = {
+  github: {
+    border: '#d0d7de',
+    borderLeft: '#d0d7de',
+    lineNumberBorder: '#d0d7de',
+    lineNumberColor: '#6a737d',
+    background: '#f6f8fa',
+  },
+  monokai: {
+    border: '#d0d7de',
+    borderLeft: '#d0d7de',
+    lineNumberBorder: '#d0d7de',
+    lineNumberColor: '#75715e',
+    background: '#272822',
+  },
+  dracula: {
+    border: '#d0d7de',
+    borderLeft: '#d0d7de',
+    lineNumberBorder: '#d0d7de',
+    lineNumberColor: '#6272a4',
+    background: '#282a36',
+  },
 };
 
 /**

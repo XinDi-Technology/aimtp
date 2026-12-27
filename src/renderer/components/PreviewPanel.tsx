@@ -11,11 +11,10 @@
  */
 
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { useAppStore } from '../store/useAppStore';
-import type { SettingChangeCategory, HeaderFooterSettings } from '../store/useAppStore';
-import { generateHtml } from '../utils/htmlGenerator';
-import { PagedJsAdapter, LayoutProgressCallback } from '../domain/PagedJsAdapter';
+import type { HeaderFooterConfig, FrontMatter } from '../domain/handlers/AimtpHandler';
 import { layoutDOMManager } from '../domain/LayoutDOMManager';
+import { PagedJsAdapter, LayoutProgressCallback } from '../domain/PagedJsAdapter';
+import { getUiText, useI18n } from '../hooks';
 import { PreviewOrchestrator } from '../orchestration/PreviewOrchestrator';
 import type { RenderContext } from '../orchestration/PreviewOrchestrator';
 import {
@@ -23,8 +22,9 @@ import {
   createSettingsSnapshot,
 } from '../orchestration/SettingChangeClassifier';
 import type { AppSettingsSnapshot } from '../orchestration/SettingChangeClassifier';
-import type { HeaderFooterConfig, FrontMatter } from '../domain/handlers/AimtpHandler';
-import { getUiText, useI18n } from '../hooks';
+import { useAppStore } from '../store/useAppStore';
+import type { SettingChangeCategory, HeaderFooterSettings } from '../store/useAppStore';
+import { generateHtml } from '../utils/htmlGenerator';
 // 别名导入：避免与 useI18n() 解构出的文案对象 t 重名
 import { t as translateText, isErrorCode } from '../../shared/i18n';
 
@@ -196,13 +196,26 @@ const PreviewPanel: React.FC = () => {
 
     try {
       const html = await generateHtml({
-        markdown, page, font, extensions, cover, headerFooter, preview, locale,
+        markdown,
+        page,
+        font,
+        extensions,
+        cover,
+        headerFooter,
+        preview,
+        locale,
       });
 
-      if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
+      if (renderIdRef.current !== currentRenderId) {
+        setLoading(false);
+        return;
+      }
 
       const frame = frameRef.current;
-      if (!frame) { setLoading(false); return; }
+      if (!frame) {
+        setLoading(false);
+        return;
+      }
 
       try {
         await ensureFrameReady(frame);
@@ -211,7 +224,10 @@ const PreviewPanel: React.FC = () => {
         return;
       }
 
-      if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
+      if (renderIdRef.current !== currentRenderId) {
+        setLoading(false);
+        return;
+      }
 
       const sourceHash = layoutDOMManager.hashContent(markdown);
 
@@ -223,12 +239,18 @@ const PreviewPanel: React.FC = () => {
 
       const layoutDOM = await pagedJsAdapter.layout(html, frame, sourceHash);
 
-      if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
+      if (renderIdRef.current !== currentRenderId) {
+        setLoading(false);
+        return;
+      }
 
       layoutDOMManager.update(layoutDOM);
 
       const renderedHtml = layoutDOM.document.documentElement.outerHTML;
-      lastRenderResultRef.current = { html: renderedHtml, totalPages: layoutDOM.metadata.totalPages };
+      lastRenderResultRef.current = {
+        html: renderedHtml,
+        totalPages: layoutDOM.metadata.totalPages,
+      };
 
       setPageCount(layoutDOM.metadata.totalPages);
       lastErrorCodeRef.current = null;
@@ -238,7 +260,18 @@ const PreviewPanel: React.FC = () => {
       reportRenderError(err);
       setLoading(false);
     }
-  }, [markdown, page, font, extensions, cover, headerFooter, preview, locale, ensureFrameReady, reportRenderError]);
+  }, [
+    markdown,
+    page,
+    font,
+    extensions,
+    cover,
+    headerFooter,
+    preview,
+    locale,
+    ensureFrameReady,
+    reportRenderError,
+  ]);
 
   // 每次渲染后同步最新 doFullRender 到 ref（官方 latest-ref 模式，避免渲染期间写 ref）
   useEffect(() => {
@@ -289,7 +322,11 @@ const PreviewPanel: React.FC = () => {
           }
           break;
         case 'overflow-detected':
-          console.warn('[PreviewPanel] Overflow detected after visual-only update:', event.result.overflowPages.length, 'pages');
+          console.warn(
+            '[PreviewPanel] Overflow detected after visual-only update:',
+            event.result.overflowPages.length,
+            'pages',
+          );
           break;
         case 'error':
           console.error('[PreviewPanel] Render error:', event.error);
@@ -328,7 +365,9 @@ const PreviewPanel: React.FC = () => {
     // 分类变更：模板变更覆盖分类结果
     const category: SettingChangeCategory = templateChanged
       ? 'content-change'
-      : (prev ? classifySettingChange(prev, next) : 'content-change');
+      : prev
+        ? classifySettingChange(prev, next)
+        : 'content-change';
     prevSettingsRef.current = next;
 
     if (category === 'visual-only') {
@@ -354,7 +393,17 @@ const PreviewPanel: React.FC = () => {
         );
 
         const context: RenderContext = {
-          generateHtml: () => generateHtml({ markdown, page, font, extensions, cover, headerFooter, preview, locale }),
+          generateHtml: () =>
+            generateHtml({
+              markdown,
+              page,
+              font,
+              extensions,
+              cover,
+              headerFooter,
+              preview,
+              locale,
+            }),
           iframe: frame,
           sourceHash,
           stateSnapshot: { page, font, cover, headerFooter, preview },
@@ -370,13 +419,26 @@ const PreviewPanel: React.FC = () => {
     setLoading(true);
     try {
       const html = await generateHtml({
-        markdown, page, font, extensions, cover, headerFooter, preview, locale,
+        markdown,
+        page,
+        font,
+        extensions,
+        cover,
+        headerFooter,
+        preview,
+        locale,
       });
 
-      if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
+      if (renderIdRef.current !== currentRenderId) {
+        setLoading(false);
+        return;
+      }
 
       const frame = frameRef.current;
-      if (!frame) { setLoading(false); return; }
+      if (!frame) {
+        setLoading(false);
+        return;
+      }
 
       try {
         await ensureFrameReady(frame);
@@ -385,7 +447,10 @@ const PreviewPanel: React.FC = () => {
         return;
       }
 
-      if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
+      if (renderIdRef.current !== currentRenderId) {
+        setLoading(false);
+        return;
+      }
 
       const sourceHash = layoutDOMManager.hashContent(markdown);
 
@@ -397,12 +462,18 @@ const PreviewPanel: React.FC = () => {
 
       const layoutDOM = await pagedJsAdapter.layout(html, frame, sourceHash);
 
-      if (renderIdRef.current !== currentRenderId) { setLoading(false); return; }
+      if (renderIdRef.current !== currentRenderId) {
+        setLoading(false);
+        return;
+      }
 
       layoutDOMManager.update(layoutDOM);
 
       const renderedHtml = layoutDOM.document.documentElement.outerHTML;
-      lastRenderResultRef.current = { html: renderedHtml, totalPages: layoutDOM.metadata.totalPages };
+      lastRenderResultRef.current = {
+        html: renderedHtml,
+        totalPages: layoutDOM.metadata.totalPages,
+      };
 
       setPageCount(layoutDOM.metadata.totalPages);
       lastErrorCodeRef.current = null;
@@ -412,7 +483,20 @@ const PreviewPanel: React.FC = () => {
       reportRenderError(err);
       setLoading(false);
     }
-  }, [markdown, page, font, extensions, cover, headerFooter, preview, locale, currentTemplate, currentSnapshot, ensureFrameReady, reportRenderError]);
+  }, [
+    markdown,
+    page,
+    font,
+    extensions,
+    cover,
+    headerFooter,
+    preview,
+    locale,
+    currentTemplate,
+    currentSnapshot,
+    ensureFrameReady,
+    reportRenderError,
+  ]);
 
   // 设置变更触发渲染（防抖）
   useEffect(() => {
@@ -438,7 +522,7 @@ const PreviewPanel: React.FC = () => {
         clearTimeout(debounceTimerRef.current);
       }
     };
-  // renderNonce 为有意添加的触发依赖：导入文件后自增以强制重渲染（内容未变也要重跑一次）
+    // renderNonce 为有意添加的触发依赖：导入文件后自增以强制重渲染（内容未变也要重跑一次）
   }, [doRender, isGenerating, currentSnapshot, renderNonce]);
 
   // 初始渲染
@@ -462,11 +546,7 @@ const PreviewPanel: React.FC = () => {
 
   return (
     <div ref={containerRef} style={containerStyle} className="aimtp-preview-container">
-      <iframe
-        ref={frameRef}
-        style={frameWrapperStyle}
-        title="preview-frame"
-      />
+      <iframe ref={frameRef} style={frameWrapperStyle} title="preview-frame" />
       {loading && (
         <div style={loadingOverlayStyle} data-testid="preview-loading-overlay">
           <span>{progressText || t.preview.renderingFallback}</span>
@@ -484,9 +564,7 @@ export { PreviewPanel };
 // ─── F0: HeaderFooter 配置构建辅助函数 ───
 
 /** 从 HeaderFooterSettings 构建 HeaderFooterConfig */
-function buildHeaderFooterConfig(
-  hf: HeaderFooterSettings,
-): HeaderFooterConfig {
+function buildHeaderFooterConfig(hf: HeaderFooterSettings): HeaderFooterConfig {
   return {
     enabled: hf.enabled,
     header: {

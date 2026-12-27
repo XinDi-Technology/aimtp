@@ -4,9 +4,9 @@ import { logger } from '../utils/logger';
 import { getUiText } from './useI18n';
 
 export const useFileImport = () => {
-  const setMarkdown = useAppStore(state => state.setMarkdown);
-  const setCurrentTemplate = useAppStore(state => state.setCurrentTemplate);
-  const bumpRenderNonce = useAppStore(state => state.bumpRenderNonce);
+  const setMarkdown = useAppStore((state) => state.setMarkdown);
+  const setCurrentTemplate = useAppStore((state) => state.setCurrentTemplate);
+  const bumpRenderNonce = useAppStore((state) => state.bumpRenderNonce);
 
   const handleImportFile = useCallback(() => {
     const input = document.createElement('input');

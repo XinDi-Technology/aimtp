@@ -11,7 +11,14 @@
  * 多个变更同时发生时，按优先级 content > layout > visual 返回最高级别。
  */
 
-import type { PageSettings, FontSettings, CoverSettings, HeaderFooterSettings, PreviewSettings, SettingChangeCategory } from '../store/useAppStore';
+import type {
+  PageSettings,
+  FontSettings,
+  CoverSettings,
+  HeaderFooterSettings,
+  PreviewSettings,
+  SettingChangeCategory,
+} from '../store/useAppStore';
 import { getVariableCategory } from './CssVariableCategories';
 
 /** 设置变更分类 — 决定渲染路径（重导出：唯一定义源见 useAppStore） */
@@ -74,9 +81,11 @@ export class SettingChangeClassifier {
 
     // 映射到 SettingChangeCategory
     const category: SettingChangeCategory =
-      maxCategory === 'content' ? 'content-change' :
-      maxCategory === 'layout' ? 'layout-change' :
-      'visual-only';
+      maxCategory === 'content'
+        ? 'content-change'
+        : maxCategory === 'layout'
+          ? 'layout-change'
+          : 'visual-only';
 
     return { category, changedVariables, variableCategories };
   }
@@ -87,10 +96,7 @@ export class SettingChangeClassifier {
    * 将 AppSettingsSnapshot 中的嵌套结构扁平化为 CSS 变量名-值对，
    * 比较 prev 和 next 的差异。
    */
-  private detectChangedVariables(
-    prev: AppSettingsSnapshot,
-    next: AppSettingsSnapshot,
-  ): string[] {
+  private detectChangedVariables(prev: AppSettingsSnapshot, next: AppSettingsSnapshot): string[] {
     const changed: string[] = [];
 
     // page 相关变量
@@ -106,7 +112,8 @@ export class SettingChangeClassifier {
     if (prev.font.code !== next.font.code) changed.push('fontCode');
     if (prev.font.baseSize !== next.font.baseSize) changed.push('fontBaseSize');
     if (prev.font.lineHeight !== next.font.lineHeight) changed.push('fontLineHeight');
-    if (prev.font.paragraphSpacing !== next.font.paragraphSpacing) changed.push('paragraphSpacingCss');
+    if (prev.font.paragraphSpacing !== next.font.paragraphSpacing)
+      changed.push('paragraphSpacingCss');
 
     // preview 相关变量
     if (prev.preview.targetDPI !== next.preview.targetDPI) changed.push('targetDPI');

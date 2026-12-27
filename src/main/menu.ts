@@ -1,6 +1,6 @@
-import { app, Menu, MenuItemConstructorOptions, dialog, type BrowserWindow } from 'electron';
 import * as fs from 'fs';
 import { join } from 'path';
+import { app, Menu, MenuItemConstructorOptions, dialog, type BrowserWindow } from 'electron';
 import { t, type Locale } from '../shared/i18n';
 
 /**

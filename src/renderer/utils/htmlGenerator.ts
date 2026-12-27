@@ -1,17 +1,24 @@
-import { createMarkdownIt } from './markdown';
-import { buildFontFaceCss, getBuiltinFontFamilies } from './fontFace';
-import { FontSettings, PageSettings, ExtensionSettings, HeaderFooterSettings, CoverSettings, PreviewSettings } from '../store/useAppStore';
-import { logger } from './logger';
 import DOMPurify from 'dompurify';
-import { getHljsTheme, getHljsBaseStyles } from './hljsThemes';
+import { isErrorCode, getTranslations, type Locale } from '../../shared/i18n';
+import {
+  FontSettings,
+  PageSettings,
+  ExtensionSettings,
+  HeaderFooterSettings,
+  CoverSettings,
+  PreviewSettings,
+} from '../store/useAppStore';
+import { TimeoutError } from './asyncUtils';
+import { buildFinalCss, getPageWidthMm, getPageHeightMm } from './cssTemplate';
+import { buildFontFaceCss, getBuiltinFontFamilies } from './fontFace';
 import { parseFrontMatter, formatDate } from './frontMatter';
 import type { FrontMatterData } from './frontMatter';
-import { isErrorCode, getTranslations, type Locale } from '../../shared/i18n';
-import { TimeoutError } from './asyncUtils';
+import { getHljsTheme, getHljsBaseStyles } from './hljsThemes';
 import { escapeHtml } from './htmlUtils';
-import { renderMermaidToSvg } from './mermaidPlugin';
+import { logger } from './logger';
+import { createMarkdownIt } from './markdown';
 import { renderMathInlineAsync, renderMathDisplayAsync } from './mathjaxPlugin';
-import { buildFinalCss, getPageWidthMm, getPageHeightMm } from './cssTemplate';
+import { renderMermaidToSvg } from './mermaidPlugin';
 import previewCssTemplate from '../assets/preview.css?raw';
 
 /**
@@ -213,9 +220,305 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
 
     try {
       const sanitized = DOMPurify.sanitize(result, {
-        ADD_ATTR: ['target', 'id', 'data-processed', 'xlink:href', 'xmlns:xlink', 'overflow', 'pointer-events', 'focusable', 'tabindex', 'mathvariant', 'stretchy', 'symmetric', 'lspace', 'rspace', 'minsize', 'maxsize', 'largeop', 'movablelimits', 'display', 'color', 'mathcolor', 'mathbackground', 'fontsize', 'data-*', 'aria-hidden'],
-        ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'strong', 'em', 'br', 'hr', 'div', 'span', 'img', 'svg', 'path', 'g', 'rect', 'circle', 'text', 'tspan', 'line', 'polyline', 'polygon', 'input', 'ins', 'mark', 'sub', 'sup', 'b', 's', 'section', 'nav', 'defs', 'use', 'clipPath', 'symbol', 'desc', 'title', 'style', 'foreignObject', 'marker', 'stop', 'linearGradient', 'radialGradient', 'filter', 'feGaussianBlur', 'feOffset', 'feMerge', 'feMergeNode', 'feFlood', 'feColorMatrix', 'feComponentTransfer', 'feFuncA', 'feFuncR', 'feFuncG', 'feFuncB', 'feBlend', 'feComposite', 'feDropShadow', 'mask', 'pattern', 'image', 'textPath', 'animate', 'animateTransform', 'set', 'math', 'mrow', 'mi', 'mn', 'mo', 'mtext', 'mfrac', 'msub', 'msup', 'msubsup', 'munder', 'mover', 'munderover', 'mtable', 'mtr', 'mtd', 'mlabeledtr', 'mspace', 'mphantom', 'mpadded', 'menclose', 'maction', 'mstyle', 'ms', 'annotation', 'semantics', 'switch', ...(extensions.kbd ? ['kbd'] : [])],
-        ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'style', 'target', 'id', 'data-processed', 'd', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'fill-opacity', 'opacity', 'transform', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'viewBox', 'preserveAspectRatio', 'xmlns', 'xmlns:xlink', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'text-anchor', 'dominant-baseline', 'alignment-baseline', 'baseline-shift', 'letter-spacing', 'word-spacing', 'text-decoration', 'textLength', 'lengthAdjust', 'paint-order', 'x1', 'y1', 'x2', 'y2', 'points', 'dy', 'dx', 'stdDeviation', 'flood-opacity', 'flood-color', 'cursor', 'marker-end', 'marker-start', 'marker-mid', 'refX', 'refY', 'markerWidth', 'markerHeight', 'orient', 'markerUnits', 'clip-rule', 'fill-rule', 'clip-path', 'mask', 'stop-color', 'stop-opacity', 'type', 'checked', 'data-line', 'data-math', 'aria-label', 'role', 'rev', 'xlink:href', 'overflow', 'pointer-events', 'focusable', 'tabindex', 'mathvariant', 'stretchy', 'symmetric', 'lspace', 'rspace', 'minsize', 'maxsize', 'largeop', 'movablelimits', 'display', 'color', 'mathcolor', 'mathbackground', 'fontsize', 'aria-hidden', 'alttext', 'jax', 'scriptlevel', 'displaystyle', 'mathsize', 'dir', 'mathspacing', 'form', 'fence', 'separator', 'accent', 'accentunder', 'align', 'close', 'open', 'bevelled', 'denomalign', 'numalign', 'linethickness', 'subscriptshift', 'superscriptshift', 'notation', 'depth', 'voffset', 'offset', 'position', 'columnalign', 'rowalign', 'columnspacing', 'rowspacing', 'columnlines', 'rowlines', 'frame', 'framespacing', 'equalcolumns', 'equalrows', 'side', 'selection', 'actiontype', 'name', 'cdgroup', 'encoding', 'definitionurl', 'nth', 'scope', 'stackalign', 'charalign', 'charspacing', 'longdivstyle', 'color-interpolation', 'color-interpolation-filters', 'color-rendering', 'shape-rendering', 'text-rendering', 'image-rendering', 'data-id', 'data-type'],
+        ADD_ATTR: [
+          'target',
+          'id',
+          'data-processed',
+          'xlink:href',
+          'xmlns:xlink',
+          'overflow',
+          'pointer-events',
+          'focusable',
+          'tabindex',
+          'mathvariant',
+          'stretchy',
+          'symmetric',
+          'lspace',
+          'rspace',
+          'minsize',
+          'maxsize',
+          'largeop',
+          'movablelimits',
+          'display',
+          'color',
+          'mathcolor',
+          'mathbackground',
+          'fontsize',
+          'data-*',
+          'aria-hidden',
+        ],
+        ALLOWED_TAGS: [
+          'h1',
+          'h2',
+          'h3',
+          'h4',
+          'h5',
+          'h6',
+          'p',
+          'ul',
+          'ol',
+          'li',
+          'blockquote',
+          'pre',
+          'code',
+          'table',
+          'thead',
+          'tbody',
+          'tr',
+          'th',
+          'td',
+          'a',
+          'strong',
+          'em',
+          'br',
+          'hr',
+          'div',
+          'span',
+          'img',
+          'svg',
+          'path',
+          'g',
+          'rect',
+          'circle',
+          'text',
+          'tspan',
+          'line',
+          'polyline',
+          'polygon',
+          'input',
+          'ins',
+          'mark',
+          'sub',
+          'sup',
+          'b',
+          's',
+          'section',
+          'nav',
+          'defs',
+          'use',
+          'clipPath',
+          'symbol',
+          'desc',
+          'title',
+          'style',
+          'foreignObject',
+          'marker',
+          'stop',
+          'linearGradient',
+          'radialGradient',
+          'filter',
+          'feGaussianBlur',
+          'feOffset',
+          'feMerge',
+          'feMergeNode',
+          'feFlood',
+          'feColorMatrix',
+          'feComponentTransfer',
+          'feFuncA',
+          'feFuncR',
+          'feFuncG',
+          'feFuncB',
+          'feBlend',
+          'feComposite',
+          'feDropShadow',
+          'mask',
+          'pattern',
+          'image',
+          'textPath',
+          'animate',
+          'animateTransform',
+          'set',
+          'math',
+          'mrow',
+          'mi',
+          'mn',
+          'mo',
+          'mtext',
+          'mfrac',
+          'msub',
+          'msup',
+          'msubsup',
+          'munder',
+          'mover',
+          'munderover',
+          'mtable',
+          'mtr',
+          'mtd',
+          'mlabeledtr',
+          'mspace',
+          'mphantom',
+          'mpadded',
+          'menclose',
+          'maction',
+          'mstyle',
+          'ms',
+          'annotation',
+          'semantics',
+          'switch',
+          ...(extensions.kbd ? ['kbd'] : []),
+        ],
+        ALLOWED_ATTR: [
+          'href',
+          'src',
+          'alt',
+          'title',
+          'class',
+          'style',
+          'target',
+          'id',
+          'data-processed',
+          'd',
+          'fill',
+          'stroke',
+          'stroke-width',
+          'stroke-dasharray',
+          'stroke-dashoffset',
+          'stroke-linecap',
+          'stroke-linejoin',
+          'stroke-miterlimit',
+          'stroke-opacity',
+          'fill-opacity',
+          'opacity',
+          'transform',
+          'x',
+          'y',
+          'width',
+          'height',
+          'cx',
+          'cy',
+          'r',
+          'rx',
+          'ry',
+          'viewBox',
+          'preserveAspectRatio',
+          'xmlns',
+          'xmlns:xlink',
+          'font-family',
+          'font-size',
+          'font-weight',
+          'font-style',
+          'font-variant',
+          'text-anchor',
+          'dominant-baseline',
+          'alignment-baseline',
+          'baseline-shift',
+          'letter-spacing',
+          'word-spacing',
+          'text-decoration',
+          'textLength',
+          'lengthAdjust',
+          'paint-order',
+          'x1',
+          'y1',
+          'x2',
+          'y2',
+          'points',
+          'dy',
+          'dx',
+          'stdDeviation',
+          'flood-opacity',
+          'flood-color',
+          'cursor',
+          'marker-end',
+          'marker-start',
+          'marker-mid',
+          'refX',
+          'refY',
+          'markerWidth',
+          'markerHeight',
+          'orient',
+          'markerUnits',
+          'clip-rule',
+          'fill-rule',
+          'clip-path',
+          'mask',
+          'stop-color',
+          'stop-opacity',
+          'type',
+          'checked',
+          'data-line',
+          'data-math',
+          'aria-label',
+          'role',
+          'rev',
+          'xlink:href',
+          'overflow',
+          'pointer-events',
+          'focusable',
+          'tabindex',
+          'mathvariant',
+          'stretchy',
+          'symmetric',
+          'lspace',
+          'rspace',
+          'minsize',
+          'maxsize',
+          'largeop',
+          'movablelimits',
+          'display',
+          'color',
+          'mathcolor',
+          'mathbackground',
+          'fontsize',
+          'aria-hidden',
+          'alttext',
+          'jax',
+          'scriptlevel',
+          'displaystyle',
+          'mathsize',
+          'dir',
+          'mathspacing',
+          'form',
+          'fence',
+          'separator',
+          'accent',
+          'accentunder',
+          'align',
+          'close',
+          'open',
+          'bevelled',
+          'denomalign',
+          'numalign',
+          'linethickness',
+          'subscriptshift',
+          'superscriptshift',
+          'notation',
+          'depth',
+          'voffset',
+          'offset',
+          'position',
+          'columnalign',
+          'rowalign',
+          'columnspacing',
+          'rowspacing',
+          'columnlines',
+          'rowlines',
+          'frame',
+          'framespacing',
+          'equalcolumns',
+          'equalrows',
+          'side',
+          'selection',
+          'actiontype',
+          'name',
+          'cdgroup',
+          'encoding',
+          'definitionurl',
+          'nth',
+          'scope',
+          'stackalign',
+          'charalign',
+          'charspacing',
+          'longdivstyle',
+          'color-interpolation',
+          'color-interpolation-filters',
+          'color-rendering',
+          'shape-rendering',
+          'text-rendering',
+          'image-rendering',
+          'data-id',
+          'data-type',
+        ],
         // MathJax v4 使用 mjx-* 自定义元素（Custom Elements），用 CUSTOM_ELEMENT_HANDLING 统一放行
         CUSTOM_ELEMENT_HANDLING: {
           tagNameCheck: /^mjx-/,
@@ -223,7 +526,7 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
           allowCustomizedBuiltInElements: true,
         },
       });
-      result = (sanitized as unknown) as string;
+      result = sanitized as unknown as string;
 
       if (!result || result.trim().length === 0) {
         logger.warn('DOMPurify sanitization resulted in empty content');
@@ -305,9 +608,9 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
       throw new Error('errors.coverTitleMissing');
     }
     if (
-      headerFooter.enabled
-      && (headerFooter.header.content === 'title' || headerFooter.footer.content === 'title')
-      && !titleText
+      headerFooter.enabled &&
+      (headerFooter.header.content === 'title' || headerFooter.footer.content === 'title') &&
+      !titleText
     ) {
       throw new Error('errors.headerFooterTitleMissing');
     }
@@ -315,15 +618,36 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
       throw new Error('errors.coverDateMissing');
     }
 
-    const finalCss = buildFinalCss(previewCssTemplate, { page, font, cover, headerFooter, preview });
+    const finalCss = buildFinalCss(previewCssTemplate, {
+      page,
+      font,
+      cover,
+      headerFooter,
+      preview,
+    });
 
-    const processedCss = (headerFooter.enabled && (headerFooter.header.content === 'title' || headerFooter.footer.content === 'title'))
-      ? finalCss.replace(/content:\s*"title"/g, `content: "${titleText.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`)
-      : finalCss;
+    const processedCss =
+      headerFooter.enabled &&
+      (headerFooter.header.content === 'title' || headerFooter.footer.content === 'title')
+        ? finalCss.replace(
+            /content:\s*"title"/g,
+            `content: "${titleText.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`,
+          )
+        : finalCss;
 
-    logger.debug('[htmlGenerator] headerFooter config:', JSON.stringify({ enabled: headerFooter.enabled, headerContent: headerFooter.header.content, footerContent: headerFooter.footer.content }));
+    logger.debug(
+      '[htmlGenerator] headerFooter config:',
+      JSON.stringify({
+        enabled: headerFooter.enabled,
+        headerContent: headerFooter.header.content,
+        footerContent: headerFooter.footer.content,
+      }),
+    );
     const hasAtPage = processedCss.includes('@page');
-    const hasBottomCenter = processedCss.includes('@bottom-center') || processedCss.includes('@bottom-left') || processedCss.includes('@bottom-right');
+    const hasBottomCenter =
+      processedCss.includes('@bottom-center') ||
+      processedCss.includes('@bottom-left') ||
+      processedCss.includes('@bottom-right');
     const hasContentCounter = processedCss.includes('counter(page)');
     logger.debug('[htmlGenerator] CSS check:', { hasAtPage, hasBottomCenter, hasContentCounter });
 
@@ -342,7 +666,9 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
   </style>
 </head>
 <body>
-  ${cover.enabled ? `
+  ${
+    cover.enabled
+      ? `
     <div class="cover-page">
       <div class="cover-content">
           <h1>${DOMPurify.sanitize(String(titleText))}</h1>
@@ -350,7 +676,9 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
           ${frontMatter.date ? `<p class="cover-date">${DOMPurify.sanitize(formatDate(frontMatter.date))}</p>` : ''}
       </div>
     </div>
-  ` : ''}
+  `
+      : ''
+  }
   ${result}
 </body>
 </html>`.trim();
@@ -413,9 +741,7 @@ const applyV13SvgCompat = (svgEl: SVGElement): void => {
     if (propsByClass.has(className)) continue;
     const props = new Map<string, string>();
     for (const prop of ['stroke', 'fill'] as const) {
-      const propMatch = match[2].match(
-        new RegExp(`(?:^|[;{])\\s*${prop}\\s*:\\s*([^;}]+)`),
-      );
+      const propMatch = match[2].match(new RegExp(`(?:^|[;{])\\s*${prop}\\s*:\\s*([^;}]+)`));
       const value = propMatch?.[1]?.trim();
       if (value && value !== 'none' && !value.includes('var(') && hasBalancedParens(value)) {
         props.set(prop, value);
@@ -430,7 +756,8 @@ const applyV13SvgCompat = (svgEl: SVGElement): void => {
       if (!el.classList.contains(className)) continue;
       for (const [prop, value] of props) {
         if (el.getAttribute(prop) !== 'none') continue;
-        if (prop === 'stroke' && el.getAttribute('fill') && el.getAttribute('fill') !== 'none') continue;
+        if (prop === 'stroke' && el.getAttribute('fill') && el.getAttribute('fill') !== 'none')
+          continue;
         if (el instanceof SVGElement) el.style.setProperty(prop, value);
       }
     }
@@ -483,13 +810,15 @@ const preRenderMermaid = async (html: string, locale: Locale): Promise<string> =
       const isTimeout = error instanceof TimeoutError;
       const fallback = isTimeout ? errors.mermaidTimeout : errors.mermaidRenderFailed;
       // v13 MermaidError.shortMessage 为单行摘要；error.message 是多行代码框，不适合直接展示
-      const rawShortMessage = !isTimeout && error && typeof error === 'object' && 'shortMessage' in error
-        ? (error as { shortMessage?: unknown }).shortMessage
-        : undefined;
-      const shortMessage = typeof rawShortMessage === 'string'
-        ? rawShortMessage.slice(0, 200)
-        : '';
-      const node = createMermaidErrorNode(doc, shortMessage ? `${fallback}: ${shortMessage}` : fallback);
+      const rawShortMessage =
+        !isTimeout && error && typeof error === 'object' && 'shortMessage' in error
+          ? (error as { shortMessage?: unknown }).shortMessage
+          : undefined;
+      const shortMessage = typeof rawShortMessage === 'string' ? rawShortMessage.slice(0, 200) : '';
+      const node = createMermaidErrorNode(
+        doc,
+        shortMessage ? `${fallback}: ${shortMessage}` : fallback,
+      );
       if (shortMessage) node.setAttribute('title', shortMessage);
       pre.replaceWith(node);
     }
@@ -535,7 +864,11 @@ const preRenderMathJax = async (markdown: string): Promise<string> => {
     });
   };
 
-  const replaceMathAsync = async (text: string, regex: RegExp, display: boolean): Promise<string> => {
+  const replaceMathAsync = async (
+    text: string,
+    regex: RegExp,
+    display: boolean,
+  ): Promise<string> => {
     const matches = [...text.matchAll(regex)];
     if (matches.length === 0) return text;
 

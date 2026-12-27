@@ -1,6 +1,6 @@
 import React from 'react';
-import { useAppStore } from '../store/useAppStore';
 import { useI18n } from '../hooks';
+import { useAppStore } from '../store/useAppStore';
 
 export const StatusBar: React.FC = () => {
   const { markdown, currentTemplate } = useAppStore();
@@ -28,11 +28,15 @@ export const StatusBar: React.FC = () => {
       </div>
       <div className="status-item">
         <span>📊</span>
-        <span>{t.statusBar.words}: {wordCount}</span>
+        <span>
+          {t.statusBar.words}: {wordCount}
+        </span>
       </div>
       <div className="status-item">
         <span>🔤</span>
-        <span>{t.statusBar.lines}: {lineCount}</span>
+        <span>
+          {t.statusBar.lines}: {lineCount}
+        </span>
       </div>
     </footer>
   );

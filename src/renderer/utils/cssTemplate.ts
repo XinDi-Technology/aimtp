@@ -1,15 +1,19 @@
 import type { AppState } from '../store/useAppStore';
 
 export function getPageWidthMm(page: AppState['page']): number {
-  const pageHeightMm = page.size === 'A3' ? 420 : 297
-  return page.orientation === 'landscape' ? pageHeightMm : (page.size === 'A3' ? 297 : 210);
+  const pageHeightMm = page.size === 'A3' ? 420 : 297;
+  return page.orientation === 'landscape' ? pageHeightMm : page.size === 'A3' ? 297 : 210;
 }
 
 /** 纸张高度（mm）：A4 竖版 297 / A4 横向 210 / A3 竖版 420 / A3 横向 297 */
 export function getPageHeightMm(page: AppState['page']): number {
   return page.size === 'A3'
-    ? (page.orientation === 'landscape' ? 297 : 420)
-    : (page.orientation === 'landscape' ? 210 : 297);
+    ? page.orientation === 'landscape'
+      ? 297
+      : 420
+    : page.orientation === 'landscape'
+      ? 210
+      : 297;
 }
 
 interface CssVariables {
@@ -67,9 +71,7 @@ function buildCssVariables(state: {
   // 否则图片被压到贴满一页后，break-inside:avoid 的段落在任何一页都放不下，
   // Paged.js 会把整段（含 <img>）丢弃。
   const paragraphSpacingEm =
-    Number.isFinite(font.paragraphSpacing) && font.paragraphSpacing > 0
-      ? font.paragraphSpacing
-      : 1;
+    Number.isFinite(font.paragraphSpacing) && font.paragraphSpacing > 0 ? font.paragraphSpacing : 1;
 
   return {
     pageSize: page.size,
@@ -99,22 +101,21 @@ function buildCssVariables(state: {
       ? `@page :first { margin: 0; @top-left { content: none; } @top-center { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }`
       : '',
 
-    headerFooterCss: headerFooter.enabled
-      ? buildHeaderFooterCss(headerFooter, font.baseSize)
-      : '',
+    headerFooterCss: headerFooter.enabled ? buildHeaderFooterCss(headerFooter, font.baseSize) : '',
 
     coverPadding: '50px',
     coverTitleSize: `${Math.round(font.baseSize * 2.25)}px`,
     coverAuthorSize: `${Math.round(font.baseSize * 1.25)}px`,
     coverDateSize: `${Math.round(font.baseSize * 1.1)}px`,
 
-    paragraphSpacingCss: font.paragraphSpacing > 0
-      ? `
+    paragraphSpacingCss:
+      font.paragraphSpacing > 0
+        ? `
         p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, table, pre {
           margin-bottom: ${font.paragraphSpacing}em;
         }
       `
-      : '',
+        : '',
 
     // 图片段落（<p><img></p>）的垂直外边距之和：上 1em + 下 paragraphSpacingEm
     imageBlockMargin: `${1 + paragraphSpacingEm}em`,
@@ -123,10 +124,7 @@ function buildCssVariables(state: {
   };
 }
 
-function buildHeaderFooterCss(
-  hf: AppState['headerFooter'],
-  baseSize: number
-): string {
+function buildHeaderFooterCss(hf: AppState['headerFooter'], baseSize: number): string {
   const header = hf.header;
   const footer = hf.footer;
 
@@ -205,7 +203,7 @@ export function buildFinalCss(
     cover: AppState['cover'];
     headerFooter: AppState['headerFooter'];
     preview: AppState['preview'];
-  }
+  },
 ): string {
   const variables = buildCssVariables(state);
   return interpolate(template, variables);

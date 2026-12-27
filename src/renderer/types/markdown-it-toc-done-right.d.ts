@@ -26,8 +26,5 @@ declare module 'markdown-it-toc-done-right' {
     callback?: (html: string, ast: unknown) => void;
   }
 
-  export default function tocDoneRight(
-    md: MarkdownIt,
-    options?: TocDoneRightOptions,
-  ): void;
+  export default function tocDoneRight(md: MarkdownIt, options?: TocDoneRightOptions): void;
 }

@@ -13,13 +13,16 @@ const handleError = (error: Error, source?: string) => {
   // Paged.js 渲染错误不应销毁整个页面，仅记录日志
   // 这些错误通常来自第三方库的 DOM 遍历，不影响应用整体框架
   const pagedJsErrorPatterns = [
-    'nextSibling', 'previousSibling', 'childNodes',
-    'findEndToken', 'checkUnderflowAfterResize',
+    'nextSibling',
+    'previousSibling',
+    'childNodes',
+    'findEndToken',
+    'checkUnderflowAfterResize',
     'querySelector is not a function',
-    'getAttribute',  // 新增：检测 getAttribute 错误
-    'Cannot read properties of null',  // 新增：检测 null 属性访问
+    'getAttribute', // 新增：检测 getAttribute 错误
+    'Cannot read properties of null', // 新增：检测 null 属性访问
   ];
-  if (pagedJsErrorPatterns.some(p => error?.message?.includes(p))) {
+  if (pagedJsErrorPatterns.some((p) => error?.message?.includes(p))) {
     console.warn('[Aimtp] Paged.js DOM traversal error suppressed. Preview may be incomplete.');
     return;
   }
@@ -50,7 +53,10 @@ window.addEventListener('error', (event) => {
 
 window.addEventListener('unhandledrejection', (event) => {
   console.error('[Aimtp] Unhandled promise rejection:', event.reason);
-  handleError(event.reason instanceof Error ? event.reason : new Error(String(event.reason)), 'unhandled promise rejection');
+  handleError(
+    event.reason instanceof Error ? event.reason : new Error(String(event.reason)),
+    'unhandled promise rejection',
+  );
 });
 
 // 字体 @font-face 由运行时注入（见 utils/fontFace.ts），在 React 首帧前完成，
@@ -59,24 +65,32 @@ injectAppFontFaces();
 
 try {
   const rootElement = document.getElementById('root');
-  
+
   if (!rootElement) {
     throw new Error('Root element not found');
   }
-  
+
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
-      <ErrorBoundary fallback={<div style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        minHeight: '100vh',
-        fontSize: '18px',
-        color: '#333'
-      }}>Application failed to start</div>}>
+      <ErrorBoundary
+        fallback={
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: '100vh',
+              fontSize: '18px',
+              color: '#333',
+            }}
+          >
+            Application failed to start
+          </div>
+        }
+      >
         <App />
       </ErrorBoundary>
-    </React.StrictMode>
+    </React.StrictMode>,
   );
 } catch (error) {
   console.error('[Aimtp] Fatal error during initialization:', error);

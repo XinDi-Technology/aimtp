@@ -24,9 +24,12 @@ const zh = {
     previewNotReady: '预览尚未渲染完成，请稍候再试',
     saveCancelled: '已取消保存',
     unknownError: '未知错误',
-    coverTitleMissing: '启用封面需要文档标题：请在 YAML Front Matter 中写 title，或在正文开头写一个 H1 标题。',
-    headerFooterTitleMissing: '页眉/页脚选择了「标题」，但文档没有标题：请在 YAML Front Matter 中写 title，或在正文开头写一个 H1 标题。',
-    coverDateMissing: '启用封面需要文档日期：请在 YAML Front Matter 中写 date（如 date: 2026-10-09）。',
+    coverTitleMissing:
+      '启用封面需要文档标题：请在 YAML Front Matter 中写 title，或在正文开头写一个 H1 标题。',
+    headerFooterTitleMissing:
+      '页眉/页脚选择了「标题」，但文档没有标题：请在 YAML Front Matter 中写 title，或在正文开头写一个 H1 标题。',
+    coverDateMissing:
+      '启用封面需要文档日期：请在 YAML Front Matter 中写 date（如 date: 2026-10-09）。',
     mermaidRenderFailed: 'Mermaid 图表渲染失败',
     mermaidTimeout: 'Mermaid 图表渲染超时，请检查图表语法或简化内容',
     sanitizationFailed: 'HTML 安全净化失败，已阻止渲染以保护文档安全',
@@ -204,9 +207,12 @@ const en: typeof zh = {
     previewNotReady: 'Preview is still rendering, please try again in a moment',
     saveCancelled: 'Save cancelled',
     unknownError: 'Unknown error',
-    coverTitleMissing: 'Cover requires a document title: add "title" in YAML front matter, or start the document with an H1 heading.',
-    headerFooterTitleMissing: 'Header/footer is set to "Title", but the document has no title: add "title" in YAML front matter, or start the document with an H1 heading.',
-    coverDateMissing: 'Cover requires a document date: add "date" in YAML front matter (e.g. date: 2026-10-09).',
+    coverTitleMissing:
+      'Cover requires a document title: add "title" in YAML front matter, or start the document with an H1 heading.',
+    headerFooterTitleMissing:
+      'Header/footer is set to "Title", but the document has no title: add "title" in YAML front matter, or start the document with an H1 heading.',
+    coverDateMissing:
+      'Cover requires a document date: add "date" in YAML front matter (e.g. date: 2026-10-09).',
     mermaidRenderFailed: 'Failed to render Mermaid diagram',
     mermaidTimeout: 'Mermaid diagram rendering timed out. Check the syntax or simplify the diagram',
     sanitizationFailed: 'HTML sanitization failed; rendering was blocked to protect the document',
@@ -352,7 +358,8 @@ const en: typeof zh = {
       save: 'Save',
       clearDataTitle: 'Clear All Personal Data',
       clearDataMessage: 'All custom templates on disk will be deleted',
-      clearDataMessageSuffix: ', and interface settings will be reset. This action cannot be undone.',
+      clearDataMessageSuffix:
+        ', and interface settings will be reset. This action cannot be undone.',
       confirmClear: 'Confirm Clear',
     },
   },
@@ -393,10 +400,13 @@ export function getTranslations(locale: Locale): Translations {
  */
 export function t(path: string, locale: Locale = 'zh'): string {
   const lookup = (loc: Locale): string | undefined => {
-    const value = path.split('.').reduce<unknown>(
-      (acc, key) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[key] : undefined),
-      translations[loc],
-    );
+    const value = path
+      .split('.')
+      .reduce<unknown>(
+        (acc, key) =>
+          acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[key] : undefined,
+        translations[loc],
+      );
     return typeof value === 'string' ? value : undefined;
   };
   return lookup(locale) ?? lookup('en') ?? path;

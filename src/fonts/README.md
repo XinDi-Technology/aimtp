@@ -5,16 +5,19 @@
 已安装的字体文件：
 
 ### GWM Sans UI（界面和文档字体）
+
 - `GWMSansUI-Regular.woff2` - 常规字重
 - `GWMSansUI-Bold.woff2` - 粗体
 - `GWMSansUI-Light.woff2` - 轻量字重
 
 ### JetBrains Mono（代码字体）
+
 - `JetBrainsMono-Regular.woff2` - 常规字重
 - `JetBrainsMono-Bold.woff2` - 粗体
 - `JetBrainsMono-Light.woff2` - 轻量字重
 
 ### Monaspace Argon（代码字体）
+
 - `MonaspaceArgon-Regular.woff2` - 常规字重
 - `MonaspaceArgon-Bold.woff2` - 粗体
 - `MonaspaceArgon-Light.woff2` - 轻量字重
@@ -22,6 +25,7 @@
 ## 字体格式
 
 使用的字体格式：
+
 - `.woff2` (Web Open Font Format 2) - 现代、高效的字体格式
 
 ## 字体加载

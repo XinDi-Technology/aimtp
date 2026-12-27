@@ -9,7 +9,7 @@ import zhTechDoc from '../../assets/zh-tech-doc.md?raw';
 // 应用主题
 const applyTheme = (theme: 'light' | 'dark' | 'system') => {
   const root = document.documentElement;
-  
+
   if (theme === 'system') {
     // 检测系统主题
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -117,45 +117,45 @@ export interface AppState {
    *  不加入 persist 白名单，重启后从 0 开始。 */
   renderNonce: number;
   bumpRenderNonce: () => void;
-  
+
   currentTemplate: string;
   setCurrentTemplate: (template: string) => void;
-  
+
   locale: 'zh' | 'en';
   setLocale: (locale: 'zh' | 'en') => void;
-  
+
   theme: 'light' | 'dark' | 'system';
   setTheme: (theme: 'light' | 'dark' | 'system') => void;
-  
+
   page: PageSettings;
   setPage: (page: Partial<PageSettings>) => void;
-  
+
   font: FontSettings;
   setFont: (font: Partial<FontSettings>) => void;
-  
+
   extensions: ExtensionSettings;
   setExtensions: (extensions: Partial<ExtensionSettings>) => void;
-  
+
   cover: CoverSettings;
   setCover: (cover: Partial<CoverSettings>) => void;
-  
+
   headerFooter: HeaderFooterSettings;
   setHeaderFooter: (headerFooter: Partial<HeaderFooterSettings>) => void;
-  
+
   preview: PreviewSettings;
   setPreview: (preview: Partial<PreviewSettings>) => void;
-  
+
   isGenerating: boolean;
   setIsGenerating: (isGenerating: boolean) => void;
-  
+
   showTemplateSelection: boolean;
   setShowTemplateSelection: (show: boolean) => void;
-  
+
   customTemplates: CustomTemplate[];
   saveAsTemplate: (name: string) => void;
   applyTemplate: (templateId: string) => void;
   deleteTemplate: (templateId: string) => void;
-  
+
   selectPresetTemplate: (templateKey: string) => void;
 }
 
@@ -232,7 +232,9 @@ const defaultExtensions: ExtensionSettings = clonePreset(TEMPLATES.zhTech.settin
 
 const defaultCover: CoverSettings = clonePreset(TEMPLATES.zhTech.settings.cover);
 
-const defaultHeaderFooter: HeaderFooterSettings = clonePreset(TEMPLATES.zhTech.settings.headerFooter);
+const defaultHeaderFooter: HeaderFooterSettings = clonePreset(
+  TEMPLATES.zhTech.settings.headerFooter,
+);
 
 const defaultPreview: PreviewSettings = clonePreset(TEMPLATES.zhTech.settings.preview);
 
@@ -269,7 +271,10 @@ const isValidFootnoteMode = (value: unknown): value is 'end' | 'page-bottom' => 
 const validatePageSettings = (data: unknown): PageSettings => {
   const defaults = { ...defaultPage };
   const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
-  const m = (d.margins && typeof d.margins === 'object' ? d.margins : {}) as Record<string, unknown>;
+  const m = (d.margins && typeof d.margins === 'object' ? d.margins : {}) as Record<
+    string,
+    unknown
+  >;
 
   return {
     size: isValidPageSize(d.size) ? d.size : defaults.size,
@@ -292,7 +297,9 @@ const validateFontSettings = (data: unknown): FontSettings => {
     code: isValidString(d.code) ? d.code : defaults.code,
     baseSize: isValidNumber(d.baseSize) ? d.baseSize : defaults.baseSize,
     lineHeight: isValidNumber(d.lineHeight) ? d.lineHeight : defaults.lineHeight,
-    paragraphSpacing: isValidNumber(d.paragraphSpacing) ? d.paragraphSpacing : defaults.paragraphSpacing,
+    paragraphSpacing: isValidNumber(d.paragraphSpacing)
+      ? d.paragraphSpacing
+      : defaults.paragraphSpacing,
   };
 };
 
@@ -304,11 +311,17 @@ const validateExtensionSettings = (data: unknown): ExtensionSettings => {
     githubAlerts: isValidBoolean(d.githubAlerts) ? d.githubAlerts : defaults.githubAlerts,
     codeHighlight: isValidBoolean(d.codeHighlight) ? d.codeHighlight : defaults.codeHighlight,
     codeTheme: isValidString(d.codeTheme) ? d.codeTheme : defaults.codeTheme,
-    showLineNumbers: isValidBoolean(d.showLineNumbers) ? d.showLineNumbers : defaults.showLineNumbers,
+    showLineNumbers: isValidBoolean(d.showLineNumbers)
+      ? d.showLineNumbers
+      : defaults.showLineNumbers,
     taskLists: isValidBoolean(d.taskLists) ? d.taskLists : defaults.taskLists,
     mermaid: isValidBoolean(d.mermaid) ? d.mermaid : defaults.mermaid,
     // 兼容旧版本的 katex 设置
-    mathJax: isValidBoolean(d.mathJax) ? d.mathJax : (isValidBoolean(d.katex) ? d.katex : defaults.mathJax),
+    mathJax: isValidBoolean(d.mathJax)
+      ? d.mathJax
+      : isValidBoolean(d.katex)
+        ? d.katex
+        : defaults.mathJax,
     footnotes: isValidBoolean(d.footnotes) ? d.footnotes : defaults.footnotes,
     footnoteMode: isValidFootnoteMode(d.footnoteMode) ? d.footnoteMode : defaults.footnoteMode,
     h1PageBreak: isValidBoolean(d.h1PageBreak) ? d.h1PageBreak : defaults.h1PageBreak,
@@ -523,59 +536,61 @@ export const useAppStore = create<AppState>()(
 
       renderNonce: 0,
       bumpRenderNonce: () => set((s) => ({ renderNonce: s.renderNonce + 1 })),
-      
+
       currentTemplate: 'zhTech',
       setCurrentTemplate: (currentTemplate) => set({ currentTemplate }),
-      
+
       locale: 'zh',
       setLocale: (locale) => set({ locale }),
-      
+
       theme: 'light', // 默认浅色主题
       setTheme: (theme) => {
         set({ theme });
         applyTheme(theme);
       },
-      
+
       page: defaultPage,
       setPage: (page) => set((state) => ({ page: { ...state.page, ...page } })),
-      
+
       font: defaultFont,
       setFont: (font) => set((state) => ({ font: { ...state.font, ...font } })),
-      
+
       extensions: defaultExtensions,
-      setExtensions: (extensions) => set((state) => ({ extensions: { ...state.extensions, ...extensions } })),
-      
+      setExtensions: (extensions) =>
+        set((state) => ({ extensions: { ...state.extensions, ...extensions } })),
+
       cover: defaultCover,
       setCover: (cover) => set((state) => ({ cover: { ...state.cover, ...cover } })),
-      
+
       headerFooter: defaultHeaderFooter,
-      setHeaderFooter: (headerFooter) => set((state) => ({ headerFooter: { ...state.headerFooter, ...headerFooter } })),
-      
+      setHeaderFooter: (headerFooter) =>
+        set((state) => ({ headerFooter: { ...state.headerFooter, ...headerFooter } })),
+
       preview: defaultPreview,
       setPreview: (preview) => set((state) => ({ preview: { ...state.preview, ...preview } })),
-      
+
       isGenerating: false,
       setIsGenerating: (isGenerating) => set({ isGenerating }),
-      
+
       showTemplateSelection: false,
       setShowTemplateSelection: (show) => set({ showTemplateSelection: show }),
-      
+
       // 自定义模板来自磁盘目录，由下方 loadCustomTemplates() 异步填充
       customTemplates: [],
-      
+
       saveAsTemplate: (name) => {
         const trimmedName = name?.trim();
-        
+
         if (!trimmedName) {
           logger.warn('Template name cannot be empty');
           return;
         }
-        
+
         if (trimmedName.length > 100) {
           logger.warn('Template name is too long (max 100 characters)');
           return;
         }
-        
+
         const state = get();
         const newTemplate: CustomTemplate = {
           id: Date.now().toString(),
@@ -595,10 +610,10 @@ export const useAppStore = create<AppState>()(
           customTemplates: newTemplates,
         });
       },
-      
+
       applyTemplate: (templateId) => {
         const state = get();
-        const template = state.customTemplates.find(t => t.id === templateId);
+        const template = state.customTemplates.find((t) => t.id === templateId);
         if (template) {
           set({
             // 用户自存模板只应用设置，正文重置为空白页
@@ -612,16 +627,16 @@ export const useAppStore = create<AppState>()(
           });
         }
       },
-      
+
       deleteTemplate: (templateId) => {
         const state = get();
-        const newTemplates = state.customTemplates.filter(t => t.id !== templateId);
+        const newTemplates = state.customTemplates.filter((t) => t.id !== templateId);
         void persistTemplateRemoval(templateId);
         set({
           customTemplates: newTemplates,
         });
       },
-      
+
       selectPresetTemplate: (templateKey) => {
         const template = TEMPLATES[templateKey as keyof typeof TEMPLATES];
         if (template) {
@@ -677,14 +692,16 @@ export const useAppStore = create<AppState>()(
           } else if (rehydratedState) {
             // 应用主题
             applyTheme(rehydratedState.theme || 'light');
-            
+
             // 进行基本的设置验证，防止由于版本变更或手动篡改导致的非法值
             try {
               rehydratedState.page = validatePageSettings(rehydratedState.page);
               rehydratedState.font = validateFontSettings(rehydratedState.font);
               rehydratedState.extensions = validateExtensionSettings(rehydratedState.extensions);
               rehydratedState.cover = validateCoverSettings(rehydratedState.cover);
-              rehydratedState.headerFooter = validateHeaderFooterSettings(rehydratedState.headerFooter);
+              rehydratedState.headerFooter = validateHeaderFooterSettings(
+                rehydratedState.headerFooter,
+              );
               rehydratedState.preview = validatePreviewSettings(rehydratedState.preview);
             } catch (e) {
               logger.warn('Validation during rehydration failed, using some default values:', e);
@@ -692,8 +709,8 @@ export const useAppStore = create<AppState>()(
           }
         };
       },
-    }
-  )
+    },
+  ),
 );
 
 // 启动时从磁盘（userData/templates）加载自定义模板。

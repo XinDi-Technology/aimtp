@@ -17,18 +17,18 @@
 import type { LayoutDOM } from '../domain/LayoutDOM';
 import { layoutDOMManager } from '../domain/LayoutDOMManager';
 import { PagedJsAdapter } from '../domain/PagedJsAdapter';
-import { SettingChangeClassifier } from './SettingChangeClassifier';
-import type { AppSettingsSnapshot, SettingChangeCategory } from './SettingChangeClassifier';
+import { buildFinalCss } from '../utils/cssTemplate';
 import { applyVisualOnlyUpdate, detectOverflow } from './applyVisualOnlyUpdate';
 import type { VisualOnlyUpdateResult, OverflowDetectionResult } from './applyVisualOnlyUpdate';
-import { buildFinalCss } from '../utils/cssTemplate';
+import { SettingChangeClassifier } from './SettingChangeClassifier';
+import type { AppSettingsSnapshot, SettingChangeCategory } from './SettingChangeClassifier';
 import previewCssTemplate from '../assets/preview.css?raw';
 
 /** 设置变更去抖动配置 */
 const SETTING_CHANGE_DEBOUNCE = {
-  visualOnly: 56,       // ms，与 applyVisualOnlyUpdate 耗时匹配
-  layoutChange: 300,    // ms，避免连续调整滑块时频繁重新分页
-  contentChange: 300,   // ms，Markdown 编辑防抖
+  visualOnly: 56, // ms，与 applyVisualOnlyUpdate 耗时匹配
+  layoutChange: 300, // ms，避免连续调整滑块时频繁重新分页
+  contentChange: 300, // ms，Markdown 编辑防抖
 } as const;
 
 /** 预览编排器事件 */
@@ -84,11 +84,12 @@ export class PreviewOrchestrator {
     }
 
     // 选择防抖延迟
-    const delay = category === 'visual-only'
-      ? SETTING_CHANGE_DEBOUNCE.visualOnly
-      : category === 'layout-change'
-        ? SETTING_CHANGE_DEBOUNCE.layoutChange
-        : SETTING_CHANGE_DEBOUNCE.contentChange;
+    const delay =
+      category === 'visual-only'
+        ? SETTING_CHANGE_DEBOUNCE.visualOnly
+        : category === 'layout-change'
+          ? SETTING_CHANGE_DEBOUNCE.layoutChange
+          : SETTING_CHANGE_DEBOUNCE.contentChange;
 
     // 设置新防抖
     const timer = setTimeout(() => {
@@ -135,7 +136,10 @@ export class PreviewOrchestrator {
     }
   }
 
-  private async executeRender(category: SettingChangeCategory, context: RenderContext): Promise<void> {
+  private async executeRender(
+    category: SettingChangeCategory,
+    context: RenderContext,
+  ): Promise<void> {
     if (this.disposed) return;
 
     const startTime = performance.now();

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useAppStore } from '../store/useAppStore';
 import { getTranslations } from '../../shared/i18n';
 import type { Locale, Translations } from '../../shared/i18n';
+import { useAppStore } from '../store/useAppStore';
 
 /**
  * 获取界面文案（只影响界面，不影响导入文档的排版）

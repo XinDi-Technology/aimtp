@@ -1,6 +1,6 @@
-import { app } from 'electron';
-import { join } from 'path';
 import * as fs from 'fs';
+import { join } from 'path';
+import { app } from 'electron';
 import { logger } from './logger';
 
 /**
@@ -35,8 +35,7 @@ export interface TemplateFile {
   template: TemplateRecord;
 }
 
-const isValidId = (id: unknown): id is string =>
-  typeof id === 'string' && ID_PATTERN.test(id);
+const isValidId = (id: unknown): id is string => typeof id === 'string' && ID_PATTERN.test(id);
 
 /** 模板目录：Windows 下形如 %APPDATA%\Aimtp\templates */
 export function getTemplatesDir(): string {
@@ -119,7 +118,9 @@ export function saveTemplate(record: TemplateRecord): void {
     logger.error('Failed to save template:', record.id, error);
     try {
       if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
-    } catch { /* 临时文件清理失败可忽略 */ }
+    } catch {
+      /* 临时文件清理失败可忽略 */
+    }
     throw new Error('errors.templateWriteError', { cause: error });
   }
 }

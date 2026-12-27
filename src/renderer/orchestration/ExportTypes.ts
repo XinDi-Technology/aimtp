@@ -1,9 +1,4 @@
-export type ExportStage =
-  | 'validate'
-  | 'prepare'
-  | 'pdfGenerate'
-  | 'postProcess'
-  | 'save';
+export type ExportStage = 'validate' | 'prepare' | 'pdfGenerate' | 'postProcess' | 'save';
 
 export interface ExportProgress {
   stage: ExportStage;

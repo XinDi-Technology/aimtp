@@ -1,9 +1,4 @@
-import type {
-  LayoutDOM,
-  ValidationResult,
-  ValidationError,
-  ValidationWarning,
-} from './LayoutDOM';
+import type { LayoutDOM, ValidationResult, ValidationError, ValidationWarning } from './LayoutDOM';
 
 export class LayoutDOMManager {
   private current: LayoutDOM | null = null;

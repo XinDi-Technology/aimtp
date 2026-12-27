@@ -1,9 +1,9 @@
-import { layoutDOMManager } from '../domain/LayoutDOMManager';
-import type { LayoutDOM } from '../domain/LayoutDOM';
-import { logger } from '../utils/logger';
-import { parseFrontMatter } from '../utils/frontMatter';
-import type { ExportOptions, ExportProgress, ExportResult, ExportStage } from './ExportTypes';
 import { isErrorCode } from '../../shared/i18n';
+import type { LayoutDOM } from '../domain/LayoutDOM';
+import { layoutDOMManager } from '../domain/LayoutDOMManager';
+import { parseFrontMatter } from '../utils/frontMatter';
+import { logger } from '../utils/logger';
+import type { ExportOptions, ExportProgress, ExportResult, ExportStage } from './ExportTypes';
 
 const STAGE_PROGRESS: Record<ExportStage, [number, number]> = {
   validate: [0, 10],
@@ -163,10 +163,7 @@ export class ExportOrchestrator {
    * 在导出 HTML 中，相对路径无法解析到字体文件，仅保留绝对路径声明。
    */
   private removeRelativeFontFaceDeclarations(html: string): string {
-    return html.replace(
-      /@font-face\s*\{[^}]*src:\s*url\(['"]?\.\/[^}]*\}/g,
-      '',
-    );
+    return html.replace(/@font-face\s*\{[^}]*src:\s*url\(['"]?\.\/[^}]*\}/g, '');
   }
 
   /**
@@ -191,7 +188,7 @@ export class ExportOrchestrator {
           // 检查 owningNode 是否匹配
           if ((sheet as CSSStyleSheet & { owningNode?: Node }).owningNode === styleEl) {
             const cssText = Array.from(sheet.cssRules)
-              .map(rule => rule.cssText)
+              .map((rule) => rule.cssText)
               .join('\n');
             styleEl.textContent = cssText;
           }

@@ -116,9 +116,24 @@ export function getBuiltinFontFamilies(): FontFamilyDef[] {
       source: 'builtin',
       dirUrl,
       files: [
-        { file: 'MonaspaceArgonFrozen-Regular.ttf', weight: 'normal', style: 'normal', format: 'truetype' },
-        { file: 'MonaspaceArgonFrozen-Bold.ttf', weight: 'bold', style: 'normal', format: 'truetype' },
-        { file: 'MonaspaceArgonFrozen-Light.ttf', weight: 300, style: 'normal', format: 'truetype' },
+        {
+          file: 'MonaspaceArgonFrozen-Regular.ttf',
+          weight: 'normal',
+          style: 'normal',
+          format: 'truetype',
+        },
+        {
+          file: 'MonaspaceArgonFrozen-Bold.ttf',
+          weight: 'bold',
+          style: 'normal',
+          format: 'truetype',
+        },
+        {
+          file: 'MonaspaceArgonFrozen-Light.ttf',
+          weight: 300,
+          style: 'normal',
+          format: 'truetype',
+        },
       ],
     },
   ];
@@ -140,8 +155,8 @@ export function buildFontFaceCss(families: FontFamilyDef[]): string {
         ({ file, weight, style, format }) =>
           `@font-face{font-family:'${family.family}';` +
           `src:url('${family.dirUrl}${file}') format('${format}');` +
-          `font-weight:${weight};font-style:${style};font-display:block;}`
-      )
+          `font-weight:${weight};font-style:${style};font-display:block;}`,
+      ),
     )
     .join('\n');
 }

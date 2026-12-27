@@ -1,18 +1,18 @@
 :root {
-  --bg-primary: #FAFAF8;
-  --bg-surface: #F5F4F0;
-  --bg-elevated: #FFFFFF;
-  --text-primary: #1A1A1A;
-  --text-secondary: #4A4A4A;
-  --text-muted: #6E6E6E;
-  --accent-primary: #C43D24;
-  --accent-secondary: #1A4BDB;
-  --border: #D5D3CD;
+  --bg-primary: #fafaf8;
+  --bg-surface: #f5f4f0;
+  --bg-elevated: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #4a4a4a;
+  --text-muted: #6e6e6e;
+  --accent-primary: #c43d24;
+  --accent-secondary: #1a4bdb;
+  --border: #d5d3cd;
 
   /* 滚动条配色（明暗自适应，与预览文档内的同形滚动条共用外观） */
   --scrollbar-track: transparent;
   --scrollbar-thumb: rgba(0, 0, 0, 0.24);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.40);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
 
   --space-xs: 4px;
   --space-sm: 8px;

@@ -1,13 +1,21 @@
 import React from 'react';
-import { useAppStore } from '../store/useAppStore';
 import { useFileImport, useI18n } from '../hooks';
+import { useAppStore } from '../store/useAppStore';
 
 interface ToolbarProps {
   onExportPdf?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = React.memo(({ onExportPdf }) => {
-  const { showTemplateSelection, setShowTemplateSelection, locale, setLocale, theme, setTheme, isGenerating } = useAppStore();
+  const {
+    showTemplateSelection,
+    setShowTemplateSelection,
+    locale,
+    setLocale,
+    theme,
+    setTheme,
+    isGenerating,
+  } = useAppStore();
   const { handleImportFile } = useFileImport();
   const { t } = useI18n();
 
@@ -31,8 +39,8 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({ onExportPdf }) => {
 
   return (
     <header className="toolbar" role="banner" data-testid="toolbar">
-      <button 
-        className="btn btn-toolbar" 
+      <button
+        className="btn btn-toolbar"
         onClick={handleImportFile}
         aria-label={t.toolbar.importFile}
         data-testid="import-file-btn"
@@ -40,7 +48,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({ onExportPdf }) => {
         <span aria-hidden="true">📁</span> {t.toolbar.importFile}
       </button>
       <div className="toolbar-spacer"></div>
-      <button 
+      <button
         className="btn btn-toolbar lang-toggle"
         onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
         aria-label={t.toolbar.language}
@@ -48,7 +56,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({ onExportPdf }) => {
       >
         {locale === 'zh' ? '中文' : 'EN'}
       </button>
-      <button 
+      <button
         className="btn btn-toolbar theme-toggle"
         onClick={handleToggleTheme}
         title={getThemeInfo().label}
@@ -57,7 +65,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({ onExportPdf }) => {
       >
         <span aria-hidden="true">{getThemeInfo().icon}</span>
       </button>
-      <button 
+      <button
         className="btn btn-toolbar"
         onClick={() => setShowTemplateSelection(!showTemplateSelection)}
         title={templateTitle}
@@ -67,8 +75,8 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({ onExportPdf }) => {
       >
         <span aria-hidden="true">🎨</span> {templateLabel}
       </button>
-      <button 
-        className="btn btn-toolbar btn-primary-action" 
+      <button
+        className="btn btn-toolbar btn-primary-action"
         onClick={onExportPdf}
         disabled={isGenerating}
         aria-label={t.toolbar.export}

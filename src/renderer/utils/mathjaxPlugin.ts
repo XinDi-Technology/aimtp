@@ -1,16 +1,22 @@
-import { logger } from './logger';
 import { withTimeout } from './asyncUtils';
+import { logger } from './logger';
 
 // 过滤 MathJax 内部字体版本检查的噪音日志
 const _suppressVersionWarn = () => {
   const origWarn = console.warn;
   console.warn = (...args) => {
-    if (args.length > 0 && typeof args[0] === 'string' && args[0].includes('No version information')) {
+    if (
+      args.length > 0 &&
+      typeof args[0] === 'string' &&
+      args[0].includes('No version information')
+    ) {
       return;
     }
     origWarn.apply(console, args);
   };
-  return () => { console.warn = origWarn; };
+  return () => {
+    console.warn = origWarn;
+  };
 };
 
 let mathJaxInitialized = false;
@@ -104,7 +110,7 @@ const waitForMathJaxReady = async (): Promise<void> => {
       if (Date.now() - startTime > 10000) {
         throw new Error('MathJax init timeout: tex2svg not available');
       }
-      await new Promise(r => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 100));
     }
   }
 
@@ -127,8 +133,15 @@ const waitForMathJaxReady = async (): Promise<void> => {
 
   const hasSync = typeof mj.tex2svg === 'function';
   const hasPromise = typeof mj.tex2svgPromise === 'function';
-  const hasAdaptor = !!(mj.startup?.adaptor?.outerHTML);
-  logger.log('[MathJax] Ready. tex2svg:', hasSync, 'tex2svgPromise:', hasPromise, 'adaptor:', hasAdaptor);
+  const hasAdaptor = !!mj.startup?.adaptor?.outerHTML;
+  logger.log(
+    '[MathJax] Ready. tex2svg:',
+    hasSync,
+    'tex2svgPromise:',
+    hasPromise,
+    'adaptor:',
+    hasAdaptor,
+  );
 
   if (!hasSync && !hasPromise) {
     throw new Error('MathJax initialized but no rendering API available');
@@ -149,17 +162,19 @@ const preloadDynamicFonts = async (): Promise<void> => {
   const mj = window.MathJax;
 
   // 尝试多种路径查找 font 对象
-  const font =
-    mj?.startup?.outputJax?.font ||
-    mj?.startup?.document?.outputJax?.font ||
-    null;
+  const font = mj?.startup?.outputJax?.font || mj?.startup?.document?.outputJax?.font || null;
 
   if (!font) {
     logger.log('[MathJax] No font object found, skipping font preloading');
     return;
   }
 
-  logger.log('[MathJax] Font object found. loadDynamicFiles:', typeof font.loadDynamicFiles, 'dynamicPrefix:', font.options?.dynamicPrefix);
+  logger.log(
+    '[MathJax] Font object found. loadDynamicFiles:',
+    typeof font.loadDynamicFiles,
+    'dynamicPrefix:',
+    font.options?.dynamicPrefix,
+  );
 
   if (typeof font.loadDynamicFiles === 'function') {
     logger.log('[MathJax] Preloading all dynamic font files...');
@@ -178,7 +193,9 @@ const preloadDynamicFonts = async (): Promise<void> => {
       restore();
     }
   } else {
-    logger.log('[MathJax] loadDynamicFiles not available on font object, fonts will load on demand');
+    logger.log(
+      '[MathJax] loadDynamicFiles not available on font object, fonts will load on demand',
+    );
   }
 };
 
@@ -312,11 +329,7 @@ const renderMath = async (math: string, display: boolean): Promise<string> => {
   // 方法 2: tex2svgPromise（带超时防护）
   if (typeof mj.tex2svgPromise === 'function') {
     try {
-      const node = await withTimeout(
-        mj.tex2svgPromise(math, { display }),
-        5000,
-        'tex2svgPromise',
-      );
+      const node = await withTimeout(mj.tex2svgPromise(math, { display }), 5000, 'tex2svgPromise');
       const html = serializeNode(node, mj);
       if (html) {
         logger.log('[MathJax] tex2svgPromise succeeded, HTML length:', html.length);
@@ -331,7 +344,8 @@ const renderMath = async (math: string, display: boolean): Promise<string> => {
   if (typeof mj.typesetPromise === 'function') {
     try {
       const container = document.createElement('div');
-      container.style.cssText = 'position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none';
+      container.style.cssText =
+        'position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none';
       container.textContent = display ? `$$${math}$$` : `\\(${math}\\)`;
       document.body.appendChild(container);
 

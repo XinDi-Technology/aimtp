@@ -126,7 +126,7 @@ export function detectOverflow(layoutDOM: LayoutDOM): OverflowDetectionResult {
 
   pages.forEach((pageEl, index) => {
     const el = pageEl as HTMLElement;
-    const contentArea = el.querySelector('.pagedjs_page_content') as HTMLElement || el;
+    const contentArea = (el.querySelector('.pagedjs_page_content') as HTMLElement) || el;
 
     if (contentArea.scrollHeight > contentArea.clientHeight + 2) {
       // +2px 容差，避免浮点精度误判

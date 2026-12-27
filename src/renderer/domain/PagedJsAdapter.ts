@@ -11,12 +11,12 @@
  * - 页眉页脚在 preview 结束后由 injectHeaderFooterDom() 直接注入 DOM（不走 Paged.js Handler）
  */
 
-import type { LayoutEngine } from './LayoutEngine';
-import type { LayoutDOM, LayoutDOMMetadata, LayoutDOMProvenance } from './LayoutDOM';
 import type { Flow } from 'pagedjs';
-import type { HeaderFooterConfig, FrontMatter } from './handlers/AimtpHandler';
 import pagedJsIifeCode from '../assets/vendor/pagedjs.iife.js?raw';
 import { withTimeout } from '../utils/asyncUtils';
+import type { HeaderFooterConfig, FrontMatter } from './handlers/AimtpHandler';
+import type { LayoutDOM, LayoutDOMMetadata, LayoutDOMProvenance } from './LayoutDOM';
+import type { LayoutEngine } from './LayoutEngine';
 
 const FONT_READY_TIMEOUT = 5000;
 const DOCUMENT_READY_TIMEOUT = 2000;
@@ -108,11 +108,7 @@ export class PagedJsAdapter implements LayoutEngine {
     this.frontMatter = frontMatter ?? null;
   }
 
-  async layout(
-    html: string,
-    iframe: HTMLIFrameElement,
-    sourceHash: string,
-  ): Promise<LayoutDOM> {
+  async layout(html: string, iframe: HTMLIFrameElement, sourceHash: string): Promise<LayoutDOM> {
     if (this.disposed) {
       throw new Error('PagedJsAdapter has been disposed');
     }
@@ -302,7 +298,10 @@ export class PagedJsAdapter implements LayoutEngine {
     const flow = await Promise.race([
       previewer.preview(fragment as unknown as HTMLElement, styleInputs, doc.body),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Paged.js preview timed out after 30s')), PREVIEW_TIMEOUT),
+        setTimeout(
+          () => reject(new Error('Paged.js preview timed out after 30s')),
+          PREVIEW_TIMEOUT,
+        ),
       ),
     ]);
 
@@ -420,7 +419,11 @@ export class PagedJsAdapter implements LayoutEngine {
       if (isCoverPage && config.coverPageExempt) return;
 
       if (config.header && config.header.content !== 'none') {
-        const headerText = this.resolveHeaderContent(config.header.content, config.header.customText, fm);
+        const headerText = this.resolveHeaderContent(
+          config.header.content,
+          config.header.customText,
+          fm,
+        );
         if (headerText) {
           const marginSelector = `.pagedjs_margin-top-${config.header.alignment}`;
           const marginBox = pageEl.querySelector(marginSelector);
@@ -441,7 +444,13 @@ export class PagedJsAdapter implements LayoutEngine {
       }
 
       if (config.footer && config.footer.content !== 'none') {
-        const footerText = this.resolveFooterContent(config.footer.content, config.footer.customText, pageIndex + 1, totalPages, fm);
+        const footerText = this.resolveFooterContent(
+          config.footer.content,
+          config.footer.customText,
+          pageIndex + 1,
+          totalPages,
+          fm,
+        );
         if (footerText) {
           const marginSelector = `.pagedjs_margin-bottom-${config.footer.alignment}`;
           const marginBox = pageEl.querySelector(marginSelector);
@@ -465,23 +474,41 @@ export class PagedJsAdapter implements LayoutEngine {
 
   private resolveHeaderContent(content: string, customText?: string, fm?: FrontMatter): string {
     switch (content) {
-      case 'title': return fm?.title || '';
-      case 'author': return fm?.author || '';
-      case 'date': return fm?.date || '';
-      case 'custom': return customText || '';
-      default: return '';
+      case 'title':
+        return fm?.title || '';
+      case 'author':
+        return fm?.author || '';
+      case 'date':
+        return fm?.date || '';
+      case 'custom':
+        return customText || '';
+      default:
+        return '';
     }
   }
 
-  private resolveFooterContent(content: string, customText?: string, pageNum?: number, totalPages?: number, fm?: FrontMatter): string {
+  private resolveFooterContent(
+    content: string,
+    customText?: string,
+    pageNum?: number,
+    totalPages?: number,
+    fm?: FrontMatter,
+  ): string {
     switch (content) {
-      case 'pageNumber': return pageNum ? String(pageNum) : '';
-      case 'pageNumberTotal': return pageNum && totalPages ? `${pageNum} / ${totalPages}` : '';
-      case 'title': return fm?.title || '';
-      case 'author': return fm?.author || '';
-      case 'date': return fm?.date || '';
-      case 'custom': return customText || '';
-      default: return '';
+      case 'pageNumber':
+        return pageNum ? String(pageNum) : '';
+      case 'pageNumberTotal':
+        return pageNum && totalPages ? `${pageNum} / ${totalPages}` : '';
+      case 'title':
+        return fm?.title || '';
+      case 'author':
+        return fm?.author || '';
+      case 'date':
+        return fm?.date || '';
+      case 'custom':
+        return customText || '';
+      default:
+        return '';
     }
   }
 
@@ -506,10 +533,7 @@ export class PagedJsAdapter implements LayoutEngine {
    */
   private injectPagedJsIife(doc: Document): void {
     const code = pagedJsIifeCode
-      .replace(
-        /@page\s*\{[^}]*size:\s*letter[^}]*margin:\s*0[^}]*\}/g,
-        ''
-      )
+      .replace(/@page\s*\{[^}]*size:\s*letter[^}]*margin:\s*0[^}]*\}/g, '')
       // Remove individual pagedjs base :root margin declarations.
       // Other :root variables (--pagedjs-width, --pagedjs-bleed-*, etc.) must be preserved.
       .replace(/--pagedjs-margin-top:\s*1in;/g, '')
@@ -531,7 +555,7 @@ export class PagedJsAdapter implements LayoutEngine {
       // rescale them correctly in the new page context.
       .replace(
         /(Array\.from\((\w+)\.parentElement\.children\)\.forEach\((\w+)=>\{)\3\.width=getComputedStyle\(\3\)\.width\}/,
-        '$1if(!($3 instanceof SVGElement)&&!/^(img|canvas|video|audio|iframe|embed|object|picture)$/i.test($3.tagName)){$3.width=getComputedStyle($3).width}}'
+        '$1if(!($3 instanceof SVGElement)&&!/^(img|canvas|video|audio|iframe|embed|object|picture)$/i.test($3.tagName)){$3.width=getComputedStyle($3).width}}',
       )
       // [PAGEDJS_WORKAROUND] 1.7. Replaced elements (IMG/SVG/VIDEO/CANVAS etc.) can
       // never become the overflow start. startOfNewOverflow descends into childless
@@ -546,7 +570,7 @@ export class PagedJsAdapter implements LayoutEngine {
       // so overflow detection and the avoid-break-inside relocation work.
       .replace(
         /else (\w+) instanceof HTMLBRElement&&\((\w+)=(\w+)\.right,(\w+)=(\w+)\.bottom\)/,
-        'else ($1 instanceof HTMLBRElement||/^(img|picture|video|audio|canvas|iframe|embed|object|svg)$/i.test($1.tagName))&&($2=$3.right,$4=$3.bottom)'
+        'else ($1 instanceof HTMLBRElement||/^(img|picture|video|audio|canvas|iframe|embed|object|svg)$/i.test($1.tagName))&&($2=$3.right,$4=$3.bottom)',
       )
       // [PAGEDJS_WORKAROUND] 1.8. indexOfTextNode (via createOverflow) unconditionally
       // reads previousSibling.dataset.ref, assuming an element sibling. When pagedjs
@@ -558,7 +582,7 @@ export class PagedJsAdapter implements LayoutEngine {
       .replace(
         /if\((\w+)\.previousSibling\)\{let (\w+)=(\w+)\.querySelector\(`\[data-ref='\$\{\1\.previousSibling\.dataset\.ref\}'\]`\)/,
         (_m, node: string, refVar: string, parentVar: string) =>
-          `if(${node}.previousSibling&&${node}.previousSibling.nodeType===1){let ${refVar}=${parentVar}.querySelector(\`[data-ref='\${${node}.previousSibling.dataset.ref}']\`)`
+          `if(${node}.previousSibling&&${node}.previousSibling.nodeType===1){let ${refVar}=${parentVar}.querySelector(\`[data-ref='\${${node}.previousSibling.dataset.ref}']\`)`,
       )
       // [PAGEDJS_WORKAROUND] 1.9. Neutralize checkUnderflowAfterResize().
       //
@@ -579,7 +603,7 @@ export class PagedJsAdapter implements LayoutEngine {
       // A no-op is therefore behaviour-equivalent to upstream pagedjs.
       .replace(
         /checkUnderflowAfterResize\((\w+)\)\{[^{}]*findEndToken[^{}]*\}/,
-        'checkUnderflowAfterResize($1){}'
+        'checkUnderflowAfterResize($1){}',
       );
 
     // [PAGEDJS_WORKAROUND] 1.8 sanity check: a miss means the pagedjs dist output
@@ -750,8 +774,7 @@ export class PagedJsAdapter implements LayoutEngine {
 
       const gap = doc.createElement('div');
       gap.setAttribute('data-aimtp-image-gap', '');
-      gap.style.cssText =
-        'height:0;margin:0;padding:0;border:0;line-height:0;overflow:hidden';
+      gap.style.cssText = 'height:0;margin:0;padding:0;border:0;line-height:0;overflow:hidden';
       // 零宽空格：textContent 非空，防止 lastChildCheck 把空元素删掉
       gap.appendChild(doc.createTextNode('\u200B'));
       prev.after(gap);
@@ -911,10 +934,7 @@ export class PagedJsAdapter implements LayoutEngine {
     // 刻意保持普通 <p><img></p> 的块级流结构（不套固定高度容器、不用 flex），
     // 与非超长图完全同构 —— 实测那种形态与文字混排一切正常，
     // 而"贴边满页块 + 不可拆分元素"一旦需要 Paged.js 搬移/拆分就会整块丢失。
-    const imageMaxHeightPx = Math.max(
-      MIN_IMAGE_MAX_HEIGHT_PX,
-      contentHeightPx - IMAGE_FIT_SAFE_PX,
-    );
+    const imageMaxHeightPx = Math.max(MIN_IMAGE_MAX_HEIGHT_PX, contentHeightPx - IMAGE_FIT_SAFE_PX);
     img.style.setProperty('max-width', '100%');
     img.style.setProperty('max-height', `${imageMaxHeightPx.toFixed(2)}px`);
 
@@ -980,8 +1000,7 @@ export class PagedJsAdapter implements LayoutEngine {
     const doc = block.ownerDocument;
     const sentinel = doc.createElement('div');
     sentinel.setAttribute('data-aimtp-image-tail', '');
-    sentinel.style.cssText =
-      'height:0;margin:0;padding:0;border:0;line-height:0;overflow:hidden';
+    sentinel.style.cssText = 'height:0;margin:0;padding:0;border:0;line-height:0;overflow:hidden';
     sentinel.appendChild(doc.createTextNode('\u200B'));
     block.after(sentinel);
   }
@@ -1011,7 +1030,22 @@ export class PagedJsAdapter implements LayoutEngine {
    *   correct behaviour (its content lives on the next page).
    */
   private protectStructuralElements(doc: Document): void {
-    const blockTags = new Set(['P', 'DIV', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TABLE', 'DL']);
+    const blockTags = new Set([
+      'P',
+      'DIV',
+      'UL',
+      'OL',
+      'PRE',
+      'BLOCKQUOTE',
+      'H1',
+      'H2',
+      'H3',
+      'H4',
+      'H5',
+      'H6',
+      'TABLE',
+      'DL',
+    ]);
 
     // <img> 在 preview.css 里是 display:block，因此单元格中「图片在表格里」的实际
     // 形态是 <td><img></td>；行内 ZWS 会被包成匿名块并独占一个行盒 → 图片上方一条
@@ -1023,7 +1057,11 @@ export class PagedJsAdapter implements LayoutEngine {
     const cells = doc.querySelectorAll('td, th');
     for (const el of cells) {
       const first = findFirstSignificantChild(el);
-      if (first && first.nodeType === 1 /* Element */ && guardTags.has((first as Element).tagName)) {
+      if (
+        first &&
+        first.nodeType === 1 /* Element */ &&
+        guardTags.has((first as Element).tagName)
+      ) {
         el.insertBefore(createTextGuard(doc), first);
       } else {
         el.insertBefore(doc.createTextNode('\u200B'), el.firstChild);
@@ -1182,11 +1220,7 @@ export class PagedJsAdapter implements LayoutEngine {
         resolve();
         return;
       }
-      iframe.contentWindow?.addEventListener(
-        'load',
-        () => resolve(),
-        { once: true },
-      );
+      iframe.contentWindow?.addEventListener('load', () => resolve(), { once: true });
       setTimeout(resolve, DOCUMENT_READY_TIMEOUT);
     });
   }
@@ -1209,10 +1243,8 @@ export class PagedJsAdapter implements LayoutEngine {
 
     const coverPage = doc.querySelector('.cover-page');
     const hasHeaderFooterDom =
-      !!doc.querySelector('.aimtp-page-header') ||
-      !!doc.querySelector('.aimtp-page-footer');
-    const hasAimtpCss =
-      !!doc.querySelector('style[data-aimtp-css]');
+      !!doc.querySelector('.aimtp-page-header') || !!doc.querySelector('.aimtp-page-footer');
+    const hasAimtpCss = !!doc.querySelector('style[data-aimtp-css]');
 
     return {
       totalPages,
