@@ -13,6 +13,9 @@
 ### 修复
 
 - 补齐 `src/renderer/assets/vendor/**` 生成物忽略边界，避免生成物被 lint/format 扫到
+- 修复 Oxlint 类型感知与 ESLint 规则报错：主进程窗口加载、外部链接打开、启动流程与「关于」对话框补错误捕获；渲染层 fire-and-forget 渲染补 `void` 并修正 `doFullRenderRef` 类型；`waitForFonts` 复用 `withTimeout` 避免定时器悬挂与未处理 rejection；`footer.content` 去除被 `string` 覆盖的冗余联合；Mermaid/MathJax 序列化窄化为字符串以避免 `[object Object]`；删除 `LayoutDOMManager.sourceHash` 死字段
+- 修正 `.oxfmtrc.json`：`sortImports.newlinesBetween: false` 解除与 `partitionByNewline` 的配置冲突，忽略含 `$$` 占位符的 `preview.css` 模板，并按配置统一格式化全仓 import 与行尾
+- 将 `will-frame-navigate` 的 `@ts-expect-error` 移至参数行，修复格式化后 typecheck 报未使用指令的问题
 
 ## v0.4.4 - 2026-12-26
 
