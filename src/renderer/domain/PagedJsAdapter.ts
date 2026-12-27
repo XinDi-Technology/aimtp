@@ -16,6 +16,7 @@ import type { LayoutDOM, LayoutDOMMetadata, LayoutDOMProvenance } from './Layout
 import type { Flow } from 'pagedjs';
 import type { HeaderFooterConfig, FrontMatter } from './handlers/AimtpHandler';
 import pagedJsIifeCode from '../assets/vendor/pagedjs.iife.js?raw';
+import { withTimeout } from '../utils/asyncUtils';
 
 const FONT_READY_TIMEOUT = 5000;
 const DOCUMENT_READY_TIMEOUT = 2000;
@@ -1170,14 +1171,8 @@ export class PagedJsAdapter implements LayoutEngine {
   }
 
   private waitForFonts(doc: Document): Promise<void> {
-    return new Promise((resolve) => {
-      try {
-        doc.fonts?.ready.then(() => resolve());
-      } catch {
-        // ignore
-      }
-      setTimeout(resolve, FONT_READY_TIMEOUT);
-    });
+    const ready = Promise.resolve(doc.fonts?.ready).then(() => {});
+    return withTimeout(ready, FONT_READY_TIMEOUT, 'fonts').catch(() => {});
   }
 
   private waitForDocumentReady(iframe: HTMLIFrameElement): Promise<void> {

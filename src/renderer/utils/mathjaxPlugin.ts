@@ -256,12 +256,12 @@ const serializeNode = (node: unknown, mj: MathJaxGlobal): string => {
     // ignore
   }
 
-  try {
-    return String(node);
-  } catch {
-    logger.error('[MathJax] All serialization methods failed');
-    return '';
+  if (typeof node === 'string') {
+    return node;
   }
+
+  logger.error('[MathJax] All serialization methods failed');
+  return '';
 };
 
 /**

@@ -83,7 +83,7 @@ export interface HeaderFooterSettings {
   footer: {
     font: string;
     alignment: 'left' | 'center' | 'right';
-    content: 'pageNumber' | 'pageNumberTotal' | string;
+    content: string;
   };
 }
 

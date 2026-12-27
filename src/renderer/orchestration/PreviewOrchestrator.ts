@@ -93,7 +93,7 @@ export class PreviewOrchestrator {
     // 设置新防抖
     const timer = setTimeout(() => {
       this.debounceTimers.delete(debounceKey);
-      this.executeRender(category, context);
+      void this.executeRender(category, context);
     }, delay);
 
     this.debounceTimers.set(debounceKey, timer);

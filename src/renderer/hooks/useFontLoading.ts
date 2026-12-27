@@ -18,6 +18,6 @@ export const useFontLoading = () => {
       }
     };
 
-    loadFonts();
+    void loadFonts();
   }, []);
 };

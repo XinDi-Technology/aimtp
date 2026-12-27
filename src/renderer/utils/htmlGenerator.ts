@@ -483,8 +483,11 @@ const preRenderMermaid = async (html: string, locale: Locale): Promise<string> =
       const isTimeout = error instanceof TimeoutError;
       const fallback = isTimeout ? errors.mermaidTimeout : errors.mermaidRenderFailed;
       // v13 MermaidError.shortMessage 为单行摘要；error.message 是多行代码框，不适合直接展示
-      const shortMessage = !isTimeout && error && typeof error === 'object' && 'shortMessage' in error
-        ? String((error as { shortMessage?: unknown }).shortMessage ?? '').slice(0, 200)
+      const rawShortMessage = !isTimeout && error && typeof error === 'object' && 'shortMessage' in error
+        ? (error as { shortMessage?: unknown }).shortMessage
+        : undefined;
+      const shortMessage = typeof rawShortMessage === 'string'
+        ? rawShortMessage.slice(0, 200)
         : '';
       const node = createMermaidErrorNode(doc, shortMessage ? `${fallback}: ${shortMessage}` : fallback);
       if (shortMessage) node.setAttribute('title', shortMessage);
