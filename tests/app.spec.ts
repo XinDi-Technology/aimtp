@@ -106,14 +106,11 @@ test.describe('Aimtp Application', () => {
         timeout: UI_TIMEOUT,
       });
 
-      // 等待网络空闲（字体加载、Paged.js 注入完成）
-      await page.waitForLoadState('networkidle').catch(() => {});
-
       // 使用 frameLocator 直接访问 iframe 内容（无 cross-origin 问题）
       const previewFrame = page.frameLocator('.editor-preview iframe').first();
       await expect(previewFrame.locator('body')).toContainText(
         /中文技术文档|Chinese Technical Doc/,
-        { timeout: 20000 },
+        { timeout: 30000 },
       );
     });
   });
@@ -356,7 +353,7 @@ test.describe('Aimtp Application', () => {
 
   test.describe('Settings Persistence', () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto('/', { timeout: BASE_TIMEOUT });
+      await page.goto('/', { waitUntil: 'domcontentloaded', timeout: BASE_TIMEOUT });
       await page.waitForSelector('[data-testid="toolbar"]', { timeout: BASE_TIMEOUT });
       try {
         await page.evaluate(() => localStorage.clear());

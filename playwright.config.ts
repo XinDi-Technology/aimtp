@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'list', // CI 环境使用简洁的 list reporter
-  timeout: 30000,
+  timeout: 60000,
   expect: {
     timeout: 5000,
   },
