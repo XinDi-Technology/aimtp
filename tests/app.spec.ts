@@ -346,6 +346,7 @@ test.describe('Aimtp Application', () => {
     test('should render multiple content pages', async ({ page }) => {
       const previewFrame = page.frameLocator('.editor-preview iframe').first();
       const pages = previewFrame.locator('.pagedjs_page');
+      await pages.first().waitFor({ state: 'attached', timeout: 20000 });
       const count = await pages.count();
       expect(count).toBeGreaterThanOrEqual(1);
     });

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.4.7 - 2026-12-27
+## v0.4.8 - 2026-12-27
 
 ### 优化
 
@@ -16,7 +16,7 @@
 - 修复 Oxlint 类型感知与核心规则报错：主进程窗口加载、外部链接打开、启动流程与「关于」对话框补错误捕获；渲染层 fire-and-forget 渲染补 `void` 并修正 `doFullRenderRef` 类型；`waitForFonts` 复用 `withTimeout` 避免定时器悬挂与未处理 rejection；`footer.content` 去除被 `string` 覆盖的冗余联合；Mermaid/MathJax 序列化窄化为字符串以避免 `[object Object]`；删除 `LayoutDOMManager.sourceHash` 死字段
 - 修正 `.oxfmtrc.json`：`sortImports.newlinesBetween: false` 解除与 `partitionByNewline` 的配置冲突，忽略含 `$$` 占位符的 `preview.css` 模板，并按配置统一格式化全仓 import 与行尾
 - 将 `will-frame-navigate` 的 `@ts-expect-error` 移至参数行，修复格式化后 typecheck 报未使用指令的问题
-- Playwright 测试超时治理：全局 `timeout` 提至 60s 以覆盖 Paged.js 完整渲染链路，移除 `beforeEach` 与模板预览用例中的 `networkidle` 等待、`page.goto` 统一 `domcontentloaded`，并将模板预览断言超时提至 30s
+- Playwright 测试稳定性治理：全局 `timeout` 提至 60s 以覆盖 Paged.js 完整渲染链路，移除 `beforeEach` 与模板预览用例中的 `networkidle` 等待、`page.goto` 统一 `domcontentloaded`，模板预览断言超时提至 30s，并为「should render multiple content pages」补 `.pagedjs_page` 等待以消除渲染竞态
 
 ## v0.4.4 - 2026-12-26
 
