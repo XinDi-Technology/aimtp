@@ -22,9 +22,7 @@ test.describe('Aimtp Application', () => {
       }
     });
 
-    await page.goto('/', { timeout: BASE_TIMEOUT });
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: BASE_TIMEOUT });
 
     // 只在有错误时输出日志
     if (consoleErrors.length > 0) {
