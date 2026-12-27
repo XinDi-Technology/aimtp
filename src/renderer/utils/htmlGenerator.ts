@@ -233,7 +233,7 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
     } catch (e) {
       // fail-closed：净化失败时绝不把未净化的 HTML 送入预览 iframe
       logger.error('DOMPurify sanitization failed:', e);
-      throw new Error('errors.sanitizationFailed');
+      throw new Error('errors.sanitizationFailed', { cause: e });
     }
 
     if (extensions.footnotes && extensions.footnoteMode === 'page-bottom') {
