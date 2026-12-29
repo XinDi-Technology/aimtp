@@ -53,14 +53,13 @@ async function buildPagedJsIIFE() {
     },
   });
 
-  // Vite 8 build() returns RollupOutput | RollupOutput[]
-  // RollupOutput has .output: OutputChunk[]
+  // Vite 8 (Rolldown) build() returns RolldownOutput | RolldownOutput[]
+  // Each output has .output containing chunks/assets
   const outputs = Array.isArray(result) ? result : [result];
   let iifeCode = '';
 
-  for (const rollupOutput of outputs) {
-    // rollupOutput is RollupOutput, its .output is the array of chunks/assets
-    const chunks = rollupOutput.output || [];
+  for (const rolldownOutput of outputs) {
+    const chunks = rolldownOutput.output || [];
     for (const chunk of chunks) {
       if (chunk.type === 'chunk' && chunk.isEntry) {
         iifeCode = chunk.code;
@@ -74,9 +73,25 @@ async function buildPagedJsIIFE() {
     throw new Error('[build-pagedjs-iife] Failed to extract IIFE code from Vite build output');
   }
 
+  // Vite 8 起 IIFE 不再 polyfill import.meta.url（会替换为 undefined），
+  // 提前断言避免 pagedjs 在 iframe 中运行时才出现难以定位的失效。
+  if (iifeCode.includes('import.meta.url')) {
+    throw new Error('[build-pagedjs-iife] IIFE output contains unresolved import.meta.url');
+  }
+
   writeFileSync(OUTPUT_FILE, iifeCode, 'utf-8');
   const sizeKB = (iifeCode.length / 1024).toFixed(1);
   console.log(`[build-pagedjs-iife] ✓ Output: ${OUTPUT_FILE} (${sizeKB} KB)`);
 }
 
-buildPagedJsIIFE();
+buildPagedJsIIFE().catch((error) => {
+  // Vite 8 build() throws BundleError with an .errors array of individual Rolldown errors.
+  if (Array.isArray(error?.errors)) {
+    for (const detail of error.errors) {
+      console.error('[build-pagedjs-iife]', detail.code || 'ERROR', detail.message || detail);
+    }
+  } else {
+    console.error('[build-pagedjs-iife]', error);
+  }
+  process.exitCode = 1;
+});

@@ -1,14 +1,42 @@
-import { existsSync, statSync, createReadStream } from 'node:fs';
-import { resolve, extname, sep } from 'path';
+import {
+  existsSync,
+  statSync,
+  createReadStream,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  copyFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { resolve, extname, sep, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+// 使用 import.meta.url 而非 __dirname，兼容 Vite 8 未来默认的原生配置加载器。
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const NODE_MODULES = resolve(__dirname, 'node_modules');
+const OUT_VENDOR_DIR = resolve(__dirname, 'dist/renderer/vendor');
+
+const FONT_EXTENSIONS = ['mhchem', 'dsfont', 'bbm', 'bboldx'] as const;
+const FONT_ASSET_SOURCES = [
+  {
+    name: 'mathjax-newcm-font',
+    dir: resolve(NODE_MODULES, '@mathjax/mathjax-newcm-font/svg/dynamic'),
+  },
+  ...FONT_EXTENSIONS.map((ext) => ({
+    name: `mathjax-${ext}-font-extension`,
+    dir: resolve(NODE_MODULES, `@mathjax/mathjax-${ext}-font-extension/svg/dynamic`),
+  })),
+];
 
 // dev / preview 环境下通过 /fonts/* 虚拟路径提供 src/fonts 内的字体文件。
 // 打包后的 Electron 应用走 resources/fonts（由 utils/fontFace.ts 的 electron-prod 分支处理），
 // 此中间件仅在 vite dev / preview 服务器生效，不参与 build，因此不会增大打包体积。
 function createFontsMiddleware() {
   const fontsRoot = resolve(__dirname, 'src/fonts');
-  return (req, res, next) => {
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const rel = (req.url || '').split('?')[0].replace(/^\/+/, '');
     const filePath = resolve(fontsRoot, rel);
     const withinRoot = filePath === fontsRoot || filePath.startsWith(fontsRoot + sep);
@@ -25,8 +53,83 @@ function createFontsMiddleware() {
       'Content-Type',
       mimeByExt[extname(filePath).toLowerCase()] || 'application/octet-stream',
     );
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    createReadStream(filePath).pipe(res);
+    createReadStream(filePath).on('error', () => {
+      if (!res.headersSent) res.statusCode = 500;
+      res.end();
+    }).pipe(res);
+  };
+}
+
+// dev / preview 环境下从 node_modules 提供 MathJax 4 本地动态字体分片，
+// 与打包产物 dist/renderer/vendor/ 的路径完全对应，保证离线零外网。
+function createMathJaxVendorMiddleware() {
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const rel = (req.url || '').split('?')[0].replace(/^\/+/, '');
+    const match = /^vendor\/([a-z0-9-]+)\/svg\/dynamic\/([A-Za-z0-9_-]+\.js)$/.exec(rel);
+    if (!match) {
+      next();
+      return;
+    }
+    const source = FONT_ASSET_SOURCES.find((s) => s.name === match[1]);
+    if (!source) {
+      next();
+      return;
+    }
+    const filePath = resolve(source.dir, match[2]);
+    if (
+      !filePath.startsWith(source.dir + sep) ||
+      !existsSync(filePath) ||
+      !statSync(filePath).isFile()
+    ) {
+      next();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    createReadStream(filePath).on('error', () => {
+      if (!res.headersSent) res.statusCode = 500;
+      res.end();
+    }).pipe(res);
+  };
+}
+
+// 构建期复制 MathJax 4.1.3 本地字体分片并生成版本清单，不依赖 npm 之外的构建工具。
+function createMathJaxOfflineAssetsPlugin(): Plugin {
+  return {
+    name: 'mathjax-offline-assets',
+    configureServer(server) {
+      server.middlewares.use(createMathJaxVendorMiddleware());
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(createMathJaxVendorMiddleware());
+    },
+    closeBundle() {
+      const srcPkgPath = resolve(NODE_MODULES, '@mathjax/src/package.json');
+      const version = existsSync(srcPkgPath)
+        ? (JSON.parse(readFileSync(srcPkgPath, 'utf-8')) as { version: string }).version
+        : 'unknown';
+      const manifest: { version: string; packages: Record<string, { files: number }> } = {
+        version,
+        packages: {},
+      };
+
+      for (const source of FONT_ASSET_SOURCES) {
+        if (!existsSync(source.dir)) continue;
+        const targetDir = resolve(OUT_VENDOR_DIR, source.name, 'svg/dynamic');
+        mkdirSync(targetDir, { recursive: true });
+        const files = readdirSync(source.dir).filter((f) => f.endsWith('.js'));
+        for (const file of files) {
+          copyFileSync(resolve(source.dir, file), resolve(targetDir, file));
+        }
+        manifest.packages[source.name] = { files: files.length };
+      }
+
+      mkdirSync(OUT_VENDOR_DIR, { recursive: true });
+      writeFileSync(
+        resolve(OUT_VENDOR_DIR, 'mathjax-assets.json'),
+        JSON.stringify(manifest, null, 2),
+        'utf-8',
+      );
+    },
   };
 }
 
@@ -46,22 +149,7 @@ export default defineConfig({
         server.middlewares.use('/fonts', createFontsMiddleware());
       },
     },
-    {
-      name: 'fix-crossorigin',
-      generateBundle(
-        _options: unknown,
-        bundle: { [fileName: string]: { type: string; source: string | Uint8Array } },
-      ) {
-        const htmlFile = bundle['index.html'];
-        if (htmlFile && htmlFile.type === 'asset') {
-          // 更加健壮的替换逻辑，匹配 crossorigin, crossorigin="", crossorigin='anonymous' 等
-          htmlFile.source = (htmlFile.source as string).replace(
-            /crossorigin(="[^"]*"|='[^']*'|(?!\s*>))?/g,
-            'crossorigin="anonymous"',
-          );
-        }
-      },
-    },
+    createMathJaxOfflineAssetsPlugin(),
   ],
   root: resolve(__dirname, 'src/renderer'),
   build: {
@@ -73,37 +161,43 @@ export default defineConfig({
     cssMinify: true,
     rolldownOptions: {
       output: {
-        manualChunks(id) {
-          // React 生态
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/'))
-            return 'vendor-react';
-          // Markdown 处理（独立 chunk，降低单 chunk 体积）
-          if (id.includes('node_modules/markdown-it/')) return 'vendor-markdown';
-          // 代码高亮（highlight.js 约 800kB+，独立 chunk）
-          if (id.includes('node_modules/highlight.js/')) return 'vendor-highlightjs';
-          // 基础工具库（体积小，合并 chunk）
-          if (id.includes('node_modules/dompurify/') || id.includes('node_modules/zustand/'))
-            return 'vendor-utils';
-          // MathJax（数学公式渲染，内部使用 new Function()/eval，存在 CSP 安全风险）
-          // 已知风险：mathjax 使用 new Function() 动态编译 TeX 表达式，在严格 CSP 环境下需要 unsafe-eval
-          // 缓解措施：用户输入经 DOMPurify 净化，Electron 环境通过 CSP 白名单控制
-          if (id.includes('node_modules/mathjax/')) return 'vendor-mathjax';
-          // Mermaid 13（核心与全部图表插件位于 mermaid 与 @mermaid-js/*，按需加载）
-          if (id.includes('node_modules/mermaid/') || id.includes('node_modules/@mermaid-js/'))
-            return 'vendor-mermaid';
-          // Paged.js（分页排版引擎）
-          if (id.includes('node_modules/pagedjs/')) return 'vendor-pagedjs';
+        // Vite 8 已弃用 manualChunks，改用 Rolldown codeSplitting.groups。
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/]react(?:-dom)?[\\/]/, priority: 20 },
+            { name: 'vendor-markdown', test: /node_modules[\\/]markdown-it[\\/]/, priority: 20 },
+            { name: 'vendor-highlightjs', test: /node_modules[\\/]highlight\.js[\\/]/, priority: 20 },
+            {
+              name: 'vendor-utils',
+              test: /node_modules[\\/](?:dompurify|zustand)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-mathjax',
+              test: /node_modules[\\/](?:@mathjax[\\/]|mhchemparser[\\/])/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-mermaid',
+              test: /node_modules[\\/](?:mermaid|@mermaid-js[\\/])/,
+              priority: 20,
+            },
+            { name: 'vendor-pagedjs', test: /node_modules[\\/]pagedjs[\\/]/, priority: 20 },
+          ],
         },
-        // 字体不再走打包链（运行时由 utils/fontFace.ts 从 resources/fonts 加载），
-        // 因此不存在字体类资源，统一使用带 hash 的普通资源命名。
         assetFileNames: 'assets/[name]-[hash][extname]',
       },
     },
-    // 启用 sourcemap 排除（生产环境不需要）
     sourcemap: false,
   },
   resolve: {
-    conditions: ['browser', 'import', 'module', 'default'],
+    // 保留 Vite 8 默认 conditions（含 development|production），仅补齐 MathJax 私有子路径导入。
+    alias: [
+      {
+        find: /^#mhchem\/(.*)$/,
+        replacement: resolve(NODE_MODULES, 'mhchemparser/esm/$1'),
+      },
+    ],
   },
   assetsInclude: ['**/*.ttf', '**/*.woff', '**/*.woff2'],
   // preview 使用项目根目录作为根目录，但需要手动切换到 dist/renderer

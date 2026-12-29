@@ -16,10 +16,12 @@ import type { FrontMatterData } from './frontMatter';
 import { getHljsTheme, getHljsBaseStyles } from './hljsThemes';
 import { escapeHtml } from './htmlUtils';
 import { logger } from './logger';
-import { createMarkdownIt } from './markdown';
+import { createMarkdownIt, type MarkdownItInstance } from './markdown';
 import { renderMathInlineAsync, renderMathDisplayAsync } from './mathjaxPlugin';
 import { renderMermaidToSvg } from './mermaidPlugin';
 import previewCssTemplate from '../assets/preview.css?raw';
+
+type MarkdownToken = ReturnType<MarkdownItInstance['parse']>[number];
 
 /**
  * 解析文档标题：front matter title → 正文首个 H1。
@@ -196,17 +198,21 @@ export const generateHtml = async (options: HtmlGeneratorOptions): Promise<strin
       tocDepth: extensions.tocDepth,
     });
 
-    let content = markdownWithoutFrontMatter;
+    // 版心宽度（px）：与 Paged.js / cssTemplate 的 @page 尺寸和边距保持一致，
+    // 供 MathJax 4 的 display 公式自动断行使用（4px 余量类比 IMAGE_FIT_SAFE_PX）。
+    const contentWidthMm = getPageWidthMm(page) - page.margins.left - page.margins.right;
+    const containerWidthPx = Math.max(100, Math.round((contentWidthMm * 96) / 25.4) - 4);
 
+    const tokens = md.parse(markdownWithoutFrontMatter, {});
     if (extensions.mathJax) {
       try {
-        content = await preRenderMathJax(content);
+        await renderMathTokens(tokens, containerWidthPx);
       } catch (error) {
-        logger.error('MathJax pre-render error:', error);
+        logger.error('MathJax token render error:', error);
       }
     }
 
-    let result = md.render(content);
+    let result = md.renderer.render(tokens, md.options, {});
 
     logger.log(`[generateHtml] After markdown render, length: ${result.length}`);
 
@@ -827,87 +833,40 @@ const preRenderMermaid = async (html: string, locale: Locale): Promise<string> =
   return doc.body.innerHTML;
 };
 
-const preRenderMathJax = async (markdown: string): Promise<string> => {
-  const isLikelyMath = (s: string): boolean => {
-    const trimmed = s.trim();
-    if (!trimmed) return false;
-    return /[a-zA-Z\\{}^_]/.test(trimmed);
-  };
+/**
+ * 将 markdown-it 解析出的 math_inline / math_block token 原地替换为 MathJax SVG。
+ * 代码块与行内代码由 markdown-it 自身 token 化保护，不再需要字符串占位符。
+ */
+const renderMathTokens = async (
+  tokens: MarkdownToken[],
+  containerWidth: number,
+): Promise<void> => {
+  const mathTokens: Array<{ token: MarkdownToken; display: boolean }> = [];
 
-  // 用占位符保护代码块内容，避免代码块中的 $...$ 被误当作数学公式渲染
-  // 使用纯文本占位符（§§AIMTP_CB_N§§），不含特殊字符：
-  // - 不会被 markdown-it 吞掉（不像 \x00 null 字节）
-  // - 不会被 DOMPurify 删除（不像 HTML 注释 <!--->）
-  // - 不含 $ 符号，不会被数学正则匹配
-  const codeBlockPlaceholders: string[] = [];
-  const cbPlaceholder = (idx: number) => `§§AIMTP_CB_${idx}§§`;
-
-  const protectCodeBlocks = (text: string): string => {
-    // 保护围栏代码块 ```...```（要求开闭标记在行首，最多3空格缩进，与 markdown-it/CommonMark 一致）
-    let result = text.replace(/^ {0,3}`{3,}[^\n]*\n[\s\S]*?^ {0,3}`{3,}[ \t]*$/gm, (match) => {
-      const placeholder = cbPlaceholder(codeBlockPlaceholders.length);
-      codeBlockPlaceholders.push(match);
-      return placeholder;
-    });
-    // 保护行内代码 `...` 和 ``...``（使用反向引用匹配相同数量的反引号，避免双反引号导致悬空反引号跨行吞噬）
-    result = result.replace(/(`+)([\s\S]*?)\1/g, (match) => {
-      const placeholder = cbPlaceholder(codeBlockPlaceholders.length);
-      codeBlockPlaceholders.push(match);
-      return placeholder;
-    });
-    return result;
-  };
-
-  const restoreCodeBlocks = (text: string): string => {
-    return text.replace(/§§AIMTP_CB_(\d+)§§/g, (_, idx) => {
-      return codeBlockPlaceholders[parseInt(idx)] || '';
-    });
-  };
-
-  const replaceMathAsync = async (
-    text: string,
-    regex: RegExp,
-    display: boolean,
-  ): Promise<string> => {
-    const matches = [...text.matchAll(regex)];
-    if (matches.length === 0) return text;
-
-    logger.log(`Pre-rendering ${matches.length} MathJax formula(s)...`);
-
-    let result = '';
-    let lastIndex = 0;
-
-    for (const match of matches) {
-      result += text.slice(lastIndex, match.index);
-      const math = match[1].trim();
-      const fullMatchLen = match[0].length;
-
-      if (isLikelyMath(math)) {
-        try {
-          const svg = display
-            ? await renderMathDisplayAsync(math)
-            : await renderMathInlineAsync(math);
-          result += svg;
-        } catch (error) {
-          logger.error(`Failed to render math:`, error);
-          result += match[0];
-        }
-      } else {
-        result += match[0];
+  const collect = (list: MarkdownToken[]): void => {
+    for (const token of list) {
+      if (token.type === 'math_inline' || token.type === 'math_block') {
+        mathTokens.push({ token, display: token.type === 'math_block' });
+      } else if (token.children) {
+        collect(token.children);
       }
-
-      lastIndex = match.index! + fullMatchLen;
     }
-
-    result += text.slice(lastIndex);
-    return result;
   };
+  collect(tokens);
 
-  // 1. 先保护代码块
-  const protectedText = protectCodeBlocks(markdown);
-  // 2. 在受保护文本上替换数学公式（占位符不含 $，不会被误匹配）
-  let result = await replaceMathAsync(protectedText, /(?<!\\)\$\$([\s\S]*?)\$\$/g, true);
-  result = await replaceMathAsync(result, /(?<!\\)\$([^$\n\r]+?)\$/g, false);
-  // 3. 恢复代码块
-  return restoreCodeBlocks(result);
+  if (mathTokens.length === 0) return;
+  logger.log(`Pre-rendering ${mathTokens.length} MathJax formula(s)...`);
+
+  await Promise.all(
+    mathTokens.map(async ({ token, display }) => {
+      const math = token.content.trim();
+      if (!math) return;
+      token.type = display ? 'html_block' : 'html_inline';
+      token.tag = '';
+      token.content = display
+        ? await renderMathDisplayAsync(math, containerWidth)
+        : await renderMathInlineAsync(math, containerWidth);
+      token.children = null;
+    }),
+  );
 };

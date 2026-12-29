@@ -34,6 +34,100 @@ export interface MarkdownItOptions {
  */
 export type MarkdownItInstance = InstanceType<typeof MarkdownIt>;
 
+// MathJax token 化规则：由 markdown-it 自身保护代码块与行内代码，
+// 不再依赖字符串正则与 §§AIMTP_CB_N§§ 占位符。
+const INLINE_MATH_RE = /(?<!\\)\$([^$\n\r]+?)(?<!\\)\$/;
+
+interface MathInlineToken {
+  content: string;
+}
+
+interface MathInlineState {
+  src: string;
+  pos: number;
+  push: (type: string, tag: string, nesting: number) => MathInlineToken;
+}
+
+interface MathBlockToken {
+  content: string;
+  block: boolean;
+  map?: [number, number];
+}
+
+interface MathBlockState {
+  src: string;
+  bMarks: number[];
+  tShift: number[];
+  eMarks: number[];
+  line: number;
+  push: (type: string, tag: string, nesting: number) => MathBlockToken;
+}
+
+const isLikelyMath = (value: string): boolean => {
+  const trimmed = value.trim();
+  return Boolean(trimmed) && /[a-zA-Z\\{}^_]/.test(trimmed);
+};
+
+const mathInlineRule = (state: MathInlineState, silent: boolean): boolean => {
+  if (state.src[state.pos] !== '$' || state.src[state.pos + 1] === '$') return false;
+  const match = INLINE_MATH_RE.exec(state.src.slice(state.pos));
+  if (!match || match.index !== 0) return false;
+  const content = match[1].trim();
+  if (!isLikelyMath(content)) return false;
+  if (!silent) {
+    const token = state.push('math_inline', 'math', 0);
+    token.content = content;
+  }
+  state.pos += match[0].length;
+  return true;
+};
+
+const mathBlockRule = (
+  state: MathBlockState,
+  startLine: number,
+  endLine: number,
+  silent: boolean,
+): boolean => {
+  const lineText = (line: number): string =>
+    state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+  const first = lineText(startLine);
+  if (!/^\s*\$\$/.test(first)) return false;
+
+  let content: string;
+  let lastLine: number;
+  const singleLine = /^\s*\$\$(.+?)\$\$\s*$/.exec(first);
+
+  if (singleLine) {
+    content = singleLine[1];
+    lastLine = startLine;
+  } else {
+    const parts = [first.replace(/^\s*\$\$/, '')];
+    lastLine = -1;
+    for (let line = startLine + 1; line <= endLine; line++) {
+      const text = lineText(line);
+      const closing = /\$\$\s*$/.exec(text);
+      if (closing) {
+        parts.push(text.slice(0, closing.index));
+        lastLine = line;
+        break;
+      }
+      parts.push(text);
+    }
+    if (lastLine < 0) return false;
+    content = parts.join('\n');
+  }
+
+  if (!isLikelyMath(content)) return false;
+  if (!silent) {
+    const token = state.push('math_block', 'math', 0);
+    token.block = true;
+    token.content = content.trim();
+    token.map = [startLine, lastLine + 1];
+  }
+  state.line = lastLine + 1;
+  return true;
+};
+
 // TODO: [P2-问题5] 缓存无清理机制，可能导致内存泄漏
 // 如果用户频繁切换扩展设置，会产生大量缓存实例
 // 建议：限制缓存大小或使用 LRU 策略
@@ -127,6 +221,13 @@ export const createMarkdownIt = (options: MarkdownItOptions): MarkdownItInstance
       return html;
     },
   });
+
+  if (options.mathJax) {
+    md.inline.ruler.before('escape', 'math_inline', mathInlineRule);
+    md.block.ruler.before('fence', 'math_block', mathBlockRule, {
+      alt: ['paragraph', 'reference', 'blockquote', 'list'],
+    });
+  }
 
   if (options.taskLists) {
     md.use(mdTaskLists);
