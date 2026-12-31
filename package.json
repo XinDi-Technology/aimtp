@@ -47,7 +47,7 @@
     "electron-builder": "^26.18.1",
     "highlight.js": "^11.13.0",
     "markdown-it": "^15.2.2",
-    "markdown-it-footnote": "^4.1.0",
+    "markdown-it-footnote": "^4.2.0",
     "markdown-it-github-alerts": "^1.0.1",
     "markdown-it-ins": "^4.0.0",
     "markdown-it-mark": "^4.0.0",
